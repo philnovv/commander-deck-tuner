@@ -62,8 +62,8 @@ class Model {
   constructor(d) {
     this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array);
     this.cards = {}; this.byFold = {};
-    d.rows.forEach(([name, ci, land, gc, legal, roles, pic], i) => {
-      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
+    d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost], i) => {
+      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
     });
     for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], i: -1, basic: true}; this.byFold[fold(s)] = s; }
     this.main = new Ease(this, new Uint8Array(d.scored).fill(1), decode(d.diag, Float64Array));
