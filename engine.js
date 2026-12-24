@@ -1,0 +1,122 @@
+// The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
+const LIFT_WEIGHT = 0.5, ADD_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8;
+const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
+
+const key = n => n.split(/ \/{1,2} /)[0].trim();
+const fold = n => key(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'");
+
+function parseList(text) {
+  const lead = [], cards = {}; let section = '';
+  for (let line of text.split(/\r?\n/)) {
+    line = line.trim();
+    const head = line.match(/^\W*([A-Za-z ]+?)\W*(\(\d+\))?:?$/);
+    if (head && /^(commanders?|main|deck|mainboard|companion|sideboard|maybeboard|considering)$/i.test(head[1])) { section = head[1].toLowerCase(); continue; }
+    const m = line.match(/^(\d+)x?\s+(.+?)(?:\s+\([A-Za-z0-9]+\).*)?(?:\s+[*#^].*)?$/);
+    if (!m || /^(sideboard|maybeboard|considering)$/.test(section)) continue;
+    if (section.startsWith('commander')) lead.push(key(m[2])); else cards[key(m[2])] = (cards[key(m[2])] || 0) + +m[1];
+  }
+  return {lead, cards};
+}
+
+function decode(b, T) { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new T(a.buffer); }
+
+// EASE over some of the decks. on[u] says whether deck u counts; diag is diag(P) for those decks.
+class Ease {
+  constructor(m, on, diag) {
+    this.m = m; this.on = on; this.diag = diag; this.N = 0; const p = this.p = new Float64Array(m.n);
+    for (let u = 0; u < on.length; u++) if (on[u]) { this.N++; for (let k = m.start[u]; k < m.start[u + 1]; k++) p[m.items[k]]++; }
+    for (let i = 0; i < m.n; i++) p[i] /= this.N;
+  }
+  // P z, by conjugate gradients on (Z'Z + lambda I) w = z, where Z holds the centred decks.
+  solve(z0) {
+    const {m, on, p, N} = this, {n, start, items} = m, lam = m.d.lambda, M = p.map(v => N * v * (1 - v) + lam);
+    const w = new Float64Array(n), r = z0.slice(), z = r.map((v, i) => v / M[i]), q = z.slice(), Aq = new Float64Array(n);
+    let rz = 0, r0 = 0; for (let i = 0; i < n; i++) { rz += r[i] * z[i]; r0 += r[i] * r[i]; }
+    for (let it = 0; it < 500; it++) {
+      let pq = 0; for (let i = 0; i < n; i++) { pq += p[i] * q[i]; Aq[i] = lam * q[i]; }
+      for (let u = 0; u < on.length; u++) if (on[u]) {
+        let s = 0; for (let k = start[u]; k < start[u + 1]; k++) s += q[items[k]];
+        for (let k = start[u]; k < start[u + 1]; k++) Aq[items[k]] += s;
+      }
+      let qA = 0; for (let i = 0; i < n; i++) { Aq[i] -= N * p[i] * pq; qA += q[i] * Aq[i]; }
+      const a = rz / qA; let rr = 0, rz2 = 0;
+      for (let i = 0; i < n; i++) { w[i] += a * q[i]; r[i] -= a * Aq[i]; rr += r[i] * r[i]; z[i] = r[i] / M[i]; rz2 += r[i] * z[i]; }
+      if (rr < 1e-16 * r0) break;
+      const be = rz2 / rz; rz = rz2; for (let i = 0; i < n; i++) q[i] = z[i] + be * q[i];
+    }
+    return w;
+  }
+  // The same model without deck u. Taking out one deck changes P by a rank-one term, so diag(P) updates exactly.
+  without(u) {
+    const {m, p, N} = this, z = p.map(v => -v); for (let k = m.start[u]; k < m.start[u + 1]; k++) z[m.items[k]]++;
+    const w = this.solve(z), c = N / (N - 1); let h = 0; for (let i = 0; i < m.n; i++) h += w[i] * z[i];
+    const on = this.on.slice(); on[u] = 0;
+    return new Ease(m, on, this.diag.map((d, i) => d + c * w[i] * w[i] / (1 - c * h)));
+  }
+  // EASE's zero-diagonal prediction p + (x - p) B, written with P: x_j - (P (x - p))_j / P_jj.
+  fit(x) { const w = this.solve(x.map((v, i) => v - this.p[i])); return x.map((v, i) => v - w[i] / this.diag[i]); }
+  keep(f) { return f.map((v, i) => v + LIFT_WEIGHT * (v - this.p[i])); }
+}
+
+class Model {
+  constructor(d) {
+    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array);
+    this.cards = {}; this.byFold = {};
+    d.rows.forEach(([name, ci, land, gc, legal, roles, pic], i) => {
+      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
+    });
+    for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], i: -1, basic: true}; this.byFold[fold(s)] = s; }
+    this.main = new Ease(this, new Uint8Array(d.scored).fill(1), decode(d.diag, Float64Array));
+  }
+  // Decks at least TWIN similar to x.
+  twins(x) {
+    const out = [], size = x.reduce((a, b) => a + b, 0);
+    for (let u = 0; u < this.d.scored; u++) { let both = 0; for (let k = this.start[u]; k < this.start[u + 1]; k++) both += x[this.items[k]]; if (both >= TWIN * (this.start[u + 1] - this.start[u] + size - both)) out.push(u); }
+    return out;
+  }
+}
+
+class Deck {
+  constructor(model, list, rules, bracket = 3, locked = []) {
+    this.m = model; this.rule = rules.brackets[bracket]; this.fast = new Set(rules.fast_mana); this.locked = new Set(locked);
+    this.q = {}; this.unknown = [];
+    for (const [c, n] of Object.entries(list)) {
+      if (model.d.commander.some(k => fold(k) === fold(c))) continue;
+      const name = model.byFold[fold(c)];
+      if (name) this.q[name] = (this.q[name] || 0) + n; else this.unknown.push([c, n]);
+    }
+    this.x = new Float64Array(model.n); for (const c in this.q) { const i = model.cards[c].i; if (i >= 0) this.x[i] = 1; }
+    this.names = model.d.rows.slice(0, model.n).map(r => r[0]);
+  }
+  gcs() { return Object.keys(this.q).filter(c => this.m.cards[c].gc); }
+  allowed(c) {
+    const k = this.m.cards[c];
+    if (this.q[c] || this.m.d.commander.includes(c) || !k.legal || [...k.ci].some(x => !this.m.d.identity.includes(x))) return false;
+    if (k.gc) {
+      const g = this.gcs(), r = this.rule;
+      if (this.fast.has(c) && r.fast_mana !== null && g.filter(x => this.fast.has(x)).length >= r.fast_mana) return false;
+      if (r.game_changers !== null && g.length >= r.game_changers) return false;
+    }
+    return true;
+  }
+  row(i) { const k = this.m.cards[this.names[i]]; return {...k, fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL}; }
+  // See lists() in recommend.py: one keep score decides both lists.
+  lists(land) {
+    const n = land ? SHOW_LANDS : SHOW, all = this.names.map((_, i) => i).filter(i => this.m.cards[this.names[i]].land === land);
+    return {adds: all.filter(i => !this.x[i] && this.keep[i] >= ADD_LINE && this.allowed(this.names[i])).sort((a, b) => this.fit[b] - this.fit[a]).slice(0, n).map(i => this.row(i)),
+      cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).map(i => ({...this.row(i), room: this.keep[i] >= ADD_LINE}))};
+  }
+  report() {
+    // A model that has seen this very deck finds that everything fits, so leave it and its near-copies out.
+    let ease = this.m.main; const twins = this.m.twins(this.x);
+    for (const u of twins) if (ease.on[u]) ease = ease.without(u);
+    this.p = ease.p; this.fit = ease.fit(this.x); this.keep = ease.keep(this.fit);   // keep decides both lists
+    const s = this.lists(false), l = this.lists(true), q = this.q, cards = this.m.cards;
+    return {adds: s.adds, cuts: s.cuts, landAdds: l.adds, landCuts: l.cuts,
+      few: Object.keys(q).filter(n => cards[n].i < 0 && !cards[n].basic).sort(), unknown: this.unknown.map(u => u[0]),
+      lands: Object.keys(q).reduce((t, n) => t + (cards[n].land ? q[n] : 0), 0),
+      total: Object.values(q).reduce((t, n) => t + n, 0) + this.unknown.reduce((t, u) => t + u[1], 0),
+      gameChangers: this.gcs(), fastMana: this.gcs().filter(c => this.fast.has(c)), scoredOn: ease.N, leftOut: twins.length};
+  }
+}
+if (typeof module !== 'undefined') module.exports = {Model, Deck, parseList};

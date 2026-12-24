@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Commander deck tuner</title>
+<meta name="claude:search" content="A Magic: The Gathering deck tool for Commander. Paste a decklist exported from Moxfield and get two ranked lists, cards to add and cards to cut, scored against thousands of decks with the same commander. Lock cards you want to keep. Copy the results as Markdown. Minimal black on white with orange bars, light and dark themes, phone friendly. Also: deck recommender, deck optimizer, card cut helper.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://cards.scryfall.io">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121211);--ink:light-dark(#171614,#f3f1ed);--soft:light-dark(#6a665f,#a5a097);--line:light-dark(#e6e3de,#302e2a);--fill:light-dark(#f4f2ef,#1f1e1b);--fire:#ff6a2b;--cool:light-dark(#8b867e,#8f8a81)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* no uneven text boosting on Android */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1040px;margin:auto;padding-inline:clamp(18px,4vw,40px)}
+header{padding-top:clamp(18px,4vw,44px)}
+h1,h2{line-height:1.1;margin:0;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(26px,5vw,40px)}h2{font-size:22px;letter-spacing:-.02em}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:12px}
+#who{position:relative}#who summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:500;font-size:15px;cursor:pointer;list-style:none}
+#who summary::-webkit-details-marker{display:none}#who summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px}#who[open] summary::after{rotate:225deg;translate:0 2px}
+#names{position:absolute;z-index:1;top:calc(100% + 6px);left:0;width:max-content;max-width:calc(100vw - 36px);max-height:50vh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 16px;box-shadow:0 10px 30px #0002}
+#names li{padding:10px 0;font-weight:700;line-height:1.3}#names li+li{border-top:1px solid var(--line)}#names small{display:block;font-weight:400}
+@media(min-width:620px){#names{left:auto;right:0}}
+textarea{width:100%;height:126px;border:1px solid transparent;border-radius:14px;padding:14px 16px;font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;background:var(--fill);color:var(--ink);resize:vertical;display:block}
+textarea::placeholder{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.row button{background:var(--fill)}.row button:hover{background:var(--line)}
+button{font:700 15px "Schibsted Grotesk",system-ui,sans-serif;min-height:44px;border-radius:12px;border:0;padding:0 14px;cursor:pointer;background:transparent;color:var(--ink)}
+button:hover{background:var(--fill)}button:disabled{opacity:.6}
+.row #run,.row #run:hover{background:var(--ink);color:var(--bg);padding:0 22px}
+@media(max-width:619px){.row{gap:6px}.row button,.row #run,.row #run:hover{flex:1 1 auto;padding:0 11px}}
+:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
+#msg{margin:12px 0 0;font-weight:500}#msg:empty{display:none}#msg.quiet{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+main{padding-block:26px 48px}
+#lead{font-size:clamp(26px,4.5vw,36px)}
+ul{list-style:none;margin:0;padding:0}
+#facts{margin:6px 0 0;color:var(--soft)}#facts div{display:flex;flex-wrap:wrap;gap:0 18px}#facts span{white-space:nowrap}#facts b{color:var(--ink)}#facts p{margin:8px 0 0;max-width:70ch}
+#key{display:flex;flex-wrap:wrap;gap:2px 18px;margin:12px 0 0;font-size:14px;color:var(--soft)}#key span{display:flex;align-items:center;gap:8px}
+#key i{width:18px;height:4px;border-radius:2px;background:var(--fire)}#key b{width:3px;height:12px;border-radius:2px;background:var(--ink)}
+section{margin-top:30px}section>p{margin:4px 0 0;color:var(--soft);max-width:66ch}
+.list{margin-top:8px}
+.cols{display:grid;gap:0 56px;align-items:start}@media(min-width:760px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.list li{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.card{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;align-items:baseline}.name{font-weight:700}
+.pic,.pic:hover{flex:none;padding:0;min-height:0;width:62px;aspect-ratio:488/680;border-radius:4px;background:var(--fill);overflow:hidden}.pic img{display:block;width:100%;height:100%}.name[data-card]{cursor:pointer}
+#view{border:0;padding:16px;margin:auto;max-width:100vw;max-height:100dvh;background:none;overflow:auto}#view::backdrop{background:#000c}#view[open]{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-content:safe center}
+#view img{background-size:cover;aspect-ratio:488/680;width:min(calc(100vw - 48px),calc((100dvh - 48px)*.717),420px);border-radius:4.6%/3.3%}
+.end{text-align:end;white-space:nowrap}
+a{color:inherit;font-weight:700;text-decoration:none}a:hover,#msg a{text-decoration:underline;text-underline-offset:3px}
+.list li.split{display:block;padding:20px 0 12px;font-weight:800}.split small{display:block;font-weight:400}
+small{font-size:14px;line-height:1.35;color:var(--soft)}
+.bar{position:relative;height:4px;border-radius:2px;background:var(--line);flex:1}
+.foot{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding-top:10px}.keep .foot{padding-top:0}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--fire)}.keep .bar i{background:var(--cool)}
+.bar b{position:absolute;top:-4px;width:3px;height:12px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.lock{background:var(--fill);padding:0 14px;font-size:14px}.lock:hover{background:var(--line)}.list .lock{border:solid transparent;border-width:7px 0;border-radius:9px/16px;background-clip:padding-box;padding:0 12px}
+#locks{margin-top:12px}#locks button{margin:0 6px 6px 0}
+#about{margin-top:30px;border-block:1px solid var(--line)}#about summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}#about p{margin:0 0 16px;color:var(--soft);max-width:70ch}
+body:has(#out[hidden]) :is(#copy,#md){display:none}#md{margin-top:12px}#md[hidden]{display:none}
+</style></head><body>
+<header><div class="in"><div class="top"><h1>Commander deck tuner</h1>
+<details id="who"><summary>Supported commanders</summary><ul id="names"></ul></details></div>
+<label for="deck" hidden>Decklist</label>
+<textarea id="deck" spellcheck="false" autocomplete="off" placeholder="Paste a Moxfield text export, commander included"></textarea>
+<div class="row"><button id="run">Tune</button><button id="copy">Copy as Markdown</button><button id="clear">Clear</button></div>
+<p id="msg" role="status">Loading…</p>
+<textarea id="md" aria-label="Results as Markdown" readonly hidden></textarea></div></header>
+<main class="in" id="out" hidden>
+<h2 id="lead"></h2>
+<div id="facts"></div>
+<p id="key"><span><i></i>Fit with your deck</span><span><b></b>Share of decks</span></p>
+<div class="cols">
+<section><h2>Adds</h2><ul class="list" id="adds"></ul></section>
+<section><h2>Cuts</h2><ul class="list" id="cuts"></ul></section>
+<section><h2>Land adds</h2><ul class="list" id="landAdds"></ul></section>
+<section><h2>Land cuts</h2><ul class="list" id="landCuts"></ul></section></div>
+<section id="lockbox"><h2>Locked cards</h2><p>Never suggested as cuts. Tap to unlock.</p><div id="locks"></div></section>
+<section id="fewbox"><h2>Not judged</h2><p id="few"></p></section>
+<details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. Adds are listed best fit first, cuts weakest first. Every deck has a weakest card, so check whether a cut is listed as one that fits.</p><p id="limits"></p><p>Card pictures come from Scryfall and are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
+</main>
+<dialog id="view" aria-label="Card picture"></dialog>
+<script src="engine.js"></script>
+<script>{
+const BRACKET = 3;   // the decks in the data are all Bracket 3
+const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
+const save = (k, v) => { try { localStorage.setItem('tuner-' + k, v); } catch {} }, read = k => { try { return localStorage.getItem('tuner-' + k); } catch { return null; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), pc = v => Math.round(100 * Math.min(1, Math.max(0, v)));
+// Pictures load from Scryfall when they are about to be seen.
+const src = (c, size, side = 'front') => `https://cards.scryfall.io/${size}/${side}/${c.pic[0][0]}/${c.pic[0][1]}/${c.pic[0]}.jpg`;
+const thumb = c => c.pic ? `<button class="pic" data-card="${esc(c.name)}" aria-label="See ${esc(c.name)}"><img src="${src(c, 'small')}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>` : '';
+const tags = c => [c.land ? '' : c.roles.join(', '), c.precon ? 'precon' : '', c.gc ? 'Game Changer' : '', c.unusual ? 'unusual pick' : ''].filter(Boolean).join(' · ');
+const item = (c, lock) => `<li${lock ? ' class="keep"' : ''}>${thumb(c)}<div class="card"><span class="name"${c.pic ? ` data-card="${esc(c.name)}"` : ''}>${esc(c.name)}</span><b class="end">${pc(c.fit)}% fit</b><small>${esc(tags(c)) || 'land'}</small><small class="end">in ${pc(c.popularity)}% of decks</small><div class="foot"><div class="bar"><i style="width:${pc(c.fit)}%"></i><b style="left:${pc(c.popularity)}%"></b></div>${lock ? `<button class="lock" data-lock="${esc(c.name)}">Keep</button>` : ''}</div></div></li>`;
+const fill = (id, rows) => $(id).innerHTML = rows.map(c => item(c)).join('') || '<li><small>None.</small></li>';
+const fillCuts = (id, rows) => { const weak = rows.filter(c => !c.room), room = rows.filter(c => c.room); $(id).innerHTML = (weak.map(c => item(c, true)).join('') || '<li><small>Nothing here is a weak fit.</small></li>') + (room.length ? `<li class="split">These fit your deck<small>Cut only to make room.</small></li>${room.map(c => item(c, true)).join('')}` : ''); };
+
+function show(r, deck) {
+  const d = model.d, size = r.total + d.commander.length;
+  const gc = index.rules.brackets[BRACKET].game_changers;
+  const notes = [], sizeNote = `The list has ${size} cards with the commander, not 100.`;
+  if (size !== 100) notes.push(sizeNote);
+  if (gc !== null && r.gameChangers.length > gc) notes.push(`That is over the limit of ${gc} Game Changers in Bracket ${BRACKET}: ${r.gameChangers.join(', ')}.`);
+  if (r.fastMana.length && BRACKET < 4) notes.push(`Fast mana isn't allowed in Bracket ${BRACKET}: ${r.fastMana.join(', ')}.`);
+  if (r.leftOut) notes.push(`${r.leftOut === 1 ? 'One deck in the data is' : r.leftOut + ' decks in the data are'} nearly the same as this list, so ${r.leftOut === 1 ? 'it was' : 'they were'} left out of the scoring.`);
+  $('lead').textContent = d.commander.join(' and ');
+  $('facts').innerHTML = `<div><span><b>${size}</b> cards${size === 100 ? '' : ', not 100'}</span><span><b>${r.lands}</b> lands (usually ${d.landRange[0]} to ${d.landRange[1]})</span><span><b>${r.gameChangers.length}</b> Game Changer${r.gameChangers.length === 1 ? '' : 's'}</span></div>` + notes.filter(n => n !== sizeNote).map(n => `<p>${esc(n)}</p>`).join('');
+  fill('adds', r.adds); fill('landAdds', r.landAdds); fillCuts('cuts', r.cuts); fillCuts('landCuts', r.landCuts);
+  $('lockbox').hidden = !locked.size; $('locks').innerHTML = [...locked].map(c => `<button class="lock" data-unlock="${esc(c)}">${esc(c)}</button>`).join('');
+  const few = [r.few.length ? `Too few decks run these to say anything: ${r.few.join(', ')}.` : '', r.unknown.length ? `Not found in any of the ${d.decks.toLocaleString()} decks, so check the spelling: ${r.unknown.join(', ')}.` : ''].filter(Boolean);
+  last = {r, deck, size, notes, few}; $('md').hidden = true;
+  $('fewbox').hidden = !few.length; $('few').textContent = few.join(' ');
+  $('limits').textContent = `The data is ${d.decks.toLocaleString()} public ${d.commander.join(' and ')} decks on EDHREC, saved ${day(d.saved[0])} to ${day(d.saved[1])}. ${d.scored < d.decks ? `Every list is scored on the ${d.scored.toLocaleString()} that run little of the precon, because there its cards were picked on purpose. ` : ''}The model knows what players run, not what wins. It doesn't check for two-card combos, which Bracket 3 bans, or for companion rules. Roles are guessed from card text.`;
+  $('out').hidden = false;
+}
+
+// Everything on the page for this deck, as Markdown.
+function markdown() {
+  const {r, deck, size, notes, few} = last, d = model.d, name = d.commander.join(' and '), out = [];
+  const list = rows => rows.length ? rows.map((c, i) => `${i + 1}. **${c.name}**: fit ${pc(c.fit)}%, in ${pc(c.popularity)}% of decks${tags(c) ? ` (${tags(c).replaceAll(' · ', ', ')})` : ''}`).join('\n') : 'None.';
+  const part = (title, ...text) => out.push(`## ${title}`, ...text);
+  const cuts = (title, rows) => { const weak = rows.filter(c => !c.room), room = rows.filter(c => c.room);
+    part(title, 'Weakest first.', weak.length ? list(weak) : 'Nothing here is a weak fit.'); if (room.length) out.push('### These fit your deck', 'Cut them only to make room for something better.', list(room)); };
+  out.push(`# ${name}: deck tuning`, [`- ${size} cards`, `- ${r.lands} lands (most decks run ${d.landRange[0]} to ${d.landRange[1]})`, `- ${r.gameChangers.length} Game Changers${r.gameChangers.length ? ': ' + r.gameChangers.join(', ') : ''}`].join('\n'), ...notes,
+    `Fit is roughly the share of similar decks that run the card. The second number is the share of all ${r.scoredOn.toLocaleString()} decks used here.`);
+  part('Adds', "Best fits first, out of the cards not in the deck.", list(r.adds)); cuts('Cuts', r.cuts);
+  part('Land adds', list(r.landAdds)); cuts('Land cuts', r.landCuts);
+  if (locked.size) part('Locked cards', 'Never suggested as cuts.', [...locked].map(c => `- ${c}`).join('\n'));
+  if (few.length) part('Not judged', ...few);
+  part('Decklist', ['```', ...d.commander.map(c => `1 ${c}`), '', ...Object.entries(deck.q).map(([c, n]) => `${n} ${c}`), ...deck.unknown.map(([c, n]) => `${n} ${c}`), '```'].join('\n'));
+  part('About the numbers', $('limits').textContent);
+  return out.join('\n\n') + '\n';
+}
+
+const day = s => new Date(s + 'T12:00').toLocaleDateString('en', {year: 'numeric', month: 'short', day: 'numeric'});
+const nameOf = c => c.commander.join(' and ');
+async function load(c) { return models[c.name] ||= new Model(await (await fetch(`data/${c.name}.json`)).json()); }
+// Which commander is this list for? One commander can sit in another's deck, but never in a deck with fewer colors than its own.
+function detect(lead, cards) {
+  const has = new Set(Object.keys(cards).map(fold)), L = lead.map(fold);
+  if (L.length) return index.commanders.find(c => c.commander.length === L.length && c.commander.every(k => L.includes(fold(k))));
+  return index.commanders.filter(c => c.commander.every(k => has.has(fold(k)))).sort((a, b) => b.identity.length - a.identity.length)[0];
+}
+// Results always belong to the list in the box, so they go away when it can't be scored.
+function say(text, quiet) { $('msg').textContent = text; $('msg').classList.toggle('quiet', !!quiet); }   // quiet: only for screen readers
+function stop(html) { say(''); $('msg').innerHTML = html; $('out').hidden = true; }
+
+async function run(fromUser) {
+  clearTimeout(timer); if (!index) return; if (busy) { again = true; return; }
+  const text = $('deck').value.trim(); if (!text) return stop('');
+  if (/^(https?:\/\/|www\.|moxfield\.com)\S+$/i.test(text)) {
+    const u = (text.match(/moxfield\.com\/decks\/[\w-]+/i) || [])[0];
+    return stop(`Links can't be loaded here. ${u ? `<a href="https://${esc(u)}">Open the deck</a>` : 'Open the deck'}, export it, copy the text and paste that instead.`);
+  }
+  const {lead, cards} = parseList(text);
+  if (!lead.length && !Object.keys(cards).length) return stop('No cards found. Each line should look like "1 Sol Ring".');
+  const pick = detect(lead, cards);
+  if (!pick) return stop(esc(lead.length ? `This page has no data for ${lead.join(' and ')} yet. See Supported commanders above.` : 'No supported commander found in this list. See Supported commanders above.'));
+  busy = true; $('run').disabled = true;
+  try {
+    if (pick !== cur) { cur = pick; try { locked = new Set(JSON.parse(read('locks-' + cur.name) || '[]')); } catch { locked = new Set(); } }
+    say('Checking your list…'); await new Promise(r => setTimeout(r, 30));
+    model = await load(cur);
+    const deck = new Deck(model, cards, index.rules, BRACKET, locked), report = deck.report();
+    if ($('deck').value.trim() !== text) again = true;   // edited meanwhile
+    else {
+      show(report, deck); say(`Found ${nameOf(cur)}. Results are below.`, true);
+      if (fromUser) $('out').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+    }
+  } catch (e) { console.error(e); stop('Something went wrong while scoring the deck. Reload the page and try again.'); }
+  busy = false; $('run').disabled = false;
+  if (again) { again = false; run(); }
+}
+
+$('run').addEventListener('click', () => run(true));
+$('deck').addEventListener('input', () => { save('list', $('deck').value); $('out').hidden = true; say(''); clearTimeout(timer); timer = setTimeout(run, 500); });
+$('copy').addEventListener('click', async () => {
+  const text = markdown();
+  try { await navigator.clipboard.writeText(text); $('md').hidden = true; say('Copied as Markdown.'); }
+  catch { $('md').value = text; $('md').hidden = false; $('md').focus(); $('md').select(); say("Copying was blocked, so here's the text, already selected."); }
+});
+$('clear').addEventListener('click', () => { $('deck').value = ''; save('list', ''); if (cur) save('locks-' + cur.name, ''); locked.clear(); run(); $('deck').focus(); });
+document.addEventListener('click', e => { if (!$('who').contains(e.target)) $('who').open = false; });
+$('who').addEventListener('keydown', e => { if (e.key === 'Escape') { $('who').open = false; $('who').firstElementChild.focus(); } });
+// A card's picture, full size. Tapping anywhere closes it.
+$('out').addEventListener('click', e => {
+  const b = e.target.closest('[data-card]'); if (!b) return;
+  const c = model.cards[b.dataset.card];
+  // The small picture shows at once, and the full one covers it when it arrives.
+  $('view').innerHTML = ['front', 'back'].slice(0, c.pic[1]).map(side => `<img src="${src(c, 'normal', side)}" alt="${esc(c.name)}, ${side}" referrerpolicy="no-referrer" style="background-image:url(${src(c, 'small', side)})">`).join('');
+  $('view').showModal();
+});
+$('view').addEventListener('click', () => $('view').close());
+$('out').addEventListener('click', e => {
+  const {lock, unlock} = e.target.dataset; if (!(lock || unlock) || busy) return;
+  lock ? locked.add(lock) : locked.delete(unlock); save('locks-' + cur.name, JSON.stringify([...locked])); run();
+});
+(async () => {
+  try {
+    index = await (await fetch('data/index.json')).json();
+    $('names').innerHTML = index.commanders.map(c => `<li>${esc(nameOf(c))}<small>${c.decks.toLocaleString()} decks</small></li>`).join('');
+    let text = $('deck').value || read('list');
+    // Earlier versions of the page kept one deck per commander. Bring back the last one used.
+    if (text === null) text = ['draft', 'deck-' + read('commander'), 'deck', ...index.commanders.map(c => 'deck-' + c.name)].map(read).find(t => { const l = t && parseList(t); return l && detect(l.lead, l.cards); }) || '';
+    $('deck').value = text; save('list', text); await run();
+  } catch (e) { console.error(e); stop('The model did not load. Reload the page to try again.'); }
+})();
+}</script></body></html>

@@ -1,1 +1,11 @@
-# commander-deck-tuner
+# Commander deck tuner
+
+Paste a Commander decklist exported as plain text and get two ranked lists: cards to add and cards to cut. The page runs entirely in the browser.
+
+Page: https://philnovv.github.io/commander-deck-tuner/
+
+- `index.html` is the page and `engine.js` is the model (EASE, a linear item-to-item recommender).
+- `data/` has one file per commander, built from public decklists. These files are generated, so don't edit them by hand.
+- Card pictures load on demand from Scryfall.
+
+Unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards. Card images are © Wizards of the Coast.
