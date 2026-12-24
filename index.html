@@ -93,8 +93,9 @@ main{padding-block:14px 48px}
 <details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits.</p><p id="limits"></p><p>Prices are in US dollars for the cheapest paper printing, from Scryfall. They load live and are kept for a day.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
 </main>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p></dialog>
-<script src="engine.js"></script>
+<script src="engine.js?v=790ae1db78"></script>
 <script>{
+const VERSION = '790ae1db78';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
 const save = (k, v) => { try { localStorage.setItem('tuner-' + k, v); } catch {} }, read = k => { try { return localStorage.getItem('tuner-' + k); } catch { return null; } };
@@ -208,7 +209,7 @@ function markdown() {
 const day = s => new Date(s + 'T12:00').toLocaleDateString('en', {year: 'numeric', month: 'short', day: 'numeric'});
 const colors = ci => [...'WUBRG'].filter(k => ci.includes(k)).map(k => `{${k}}`).join('') || '{C}';
 const nameOf = c => c.commander.join(' and ');
-async function load(c) { return models[c.name] ||= new Model(await (await fetch(`data/${c.name}.json`)).json()); }
+async function load(c) { return models[c.name] ||= new Model(await (await fetch(`data/${c.name}.json?v=${VERSION}`)).json()); }
 // Which commander is this list for? One commander can sit in another's deck, but never in a deck with fewer colors than its own.
 function detect(lead, cards) {
   const has = new Set(Object.keys(cards).map(fold)), L = lead.map(fold);
@@ -280,7 +281,7 @@ $('out').addEventListener('click', e => {
 });
 (async () => {
   try {
-    index = await (await fetch('data/index.json')).json();
+    index = await (await fetch('data/index.json?v=' + VERSION)).json();
     $('names').innerHTML = index.commanders.map(c => `<li><span>${esc(nameOf(c))}<small>${c.decks.toLocaleString()} decks</small></span>${mana(colors(c.identity))}</li>`).join('');
     let text = $('deck').value || read('list');
     // Earlier versions of the page kept one deck per commander. Bring back the last one used.
