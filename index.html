@@ -39,7 +39,7 @@ textarea::placeholder{color:var(--soft)}
 #folded{display:flex;align-items:center;gap:8px}#folded p{flex:1;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#folded b{color:var(--ink)}
 #msg{margin-top:12px;font-weight:500}#msg:empty{display:none}#msg.quiet{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 #md{margin-top:12px}
-main{padding-block:14px 48px}
+main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}footer a{color:var(--ink)}
 #banner{position:relative;display:flex;border-radius:18px;overflow:hidden;background:#1f1e1b;color:#fff;min-height:clamp(230px,34vw,340px)}
 #art{position:absolute;inset:0;display:flex}#art img{flex:1;width:0;height:100%;object-fit:cover;object-position:50% 25%}
 #banner::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 25%,#000000d9 88%)}
@@ -92,6 +92,7 @@ main{padding-block:14px 48px}
 <section id="fewbox"><h3>Not judged</h3><p id="few"></p></section>
 <details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
 </main>
+<footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p></dialog>
 <script src="engine.js?v=790ae1db78"></script>
 <script>{
