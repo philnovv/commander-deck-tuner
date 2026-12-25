@@ -38,7 +38,27 @@ textarea::placeholder{color:var(--soft)}
 .row{display:flex;gap:8px;margin-top:10px}#run,#run:hover{background:var(--ink);color:var(--bg);flex:1;max-width:240px}
 #folded{display:flex;align-items:center;gap:8px}#folded p{flex:1;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#folded b{color:var(--ink)}
 #msg{margin-top:12px;font-weight:500}#msg:empty{display:none}#msg.quiet{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
-#md{margin-top:12px}
+#left{container-type:inline-size}
+/* The deck: beside the results on a wide screen, over the page on a phone. */
+#panel{border:0;padding:0 18px 18px;background:var(--bg);color:var(--ink);width:100%;max-width:none;height:100dvh;max-height:none;margin:0;overflow-y:auto;overscroll-behavior:contain}
+html:has(#panel:modal){overflow:hidden}
+#top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;background:var(--bg);padding-block:12px}#top h2{flex:1;white-space:nowrap}#top small{font-weight:500;letter-spacing:0}#close{background:var(--ink);color:var(--bg)}
+#find{position:relative}#q{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:16px "Schibsted Grotesk",system-ui,sans-serif;background:var(--fill);color:var(--ink)}#q::placeholder{color:var(--soft)}
+#hits{position:absolute;z-index:4;inset:52px 0 auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 10px 30px #0003}
+#hits li{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;border-radius:9px;cursor:pointer;line-height:1.25}#hits li>span:first-child{flex:1;font-weight:500}#hits [aria-selected=true]{background:var(--fill)}#hits [aria-disabled]{color:var(--soft);cursor:default}#hits small{flex:none}
+#fresh{width:100%;margin-bottom:10px}#fresh,#fresh2{background:var(--fire);color:#171614}
+#tools{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:15px;color:var(--soft)}#sort{font:700 15px "Schibsted Grotesk",system-ui,sans-serif;min-height:44px;border:0;background:none;color:var(--ink)}#sort option{background:var(--bg)}
+#copies{position:relative}#copies summary{display:flex;align-items:center;min-height:44px;font-weight:700;color:var(--ink);cursor:pointer;list-style:none}#copies summary::-webkit-details-marker{display:none}
+#copies div{position:absolute;z-index:3;right:0;width:max-content;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 10px 30px #0003}#copies div button{display:block;width:100%;background:none;text-align:start}#copies div button:hover{background:var(--fill)}
+#did{font-size:14px;color:var(--soft)}#did:empty{display:none}#md{height:140px;margin-top:8px}
+#cards h3{display:flex;gap:6px;align-items:baseline;font-size:16px;margin:18px 0 2px}#cards h3 small{font-weight:400;letter-spacing:0}
+#cards li{display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.25}#cards .n{flex:none;min-width:16px;color:var(--soft);font-variant-numeric:tabular-nums}
+#cards .who{flex:1;padding:6px 0;min-height:0;background:none;border-radius:4px;text-align:start;font-weight:500;line-height:1.25}#cards .new .who::after{content:"new";margin-left:6px;font-size:12px;font-weight:700;color:var(--soft)}#cards .gone .who{text-decoration:line-through;color:var(--soft)}
+#cards .mana{flex:none;font-size:12px;flex-wrap:nowrap}#cards .f{flex:none;width:44px;text-align:end;font-weight:700;font-variant-numeric:tabular-nums}
+#cards .x{flex:none;width:36px;padding:0;min-height:40px;background:none;font-size:18px;font-weight:500;color:var(--soft)}#cards .x:hover{color:var(--ink)}#cards .back{width:auto;font-size:14px;font-weight:700;color:var(--ink)}
+#bar{position:fixed;z-index:3;inset:auto 0 0;display:flex;gap:8px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}#open{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;background:var(--ink);color:var(--bg)}#open span{font-weight:500;white-space:nowrap}#fresh2{min-height:48px}
+body:has(#bar:not([hidden])){padding-bottom:72px}
+@media(min-width:1000px){.in{max-width:1320px}#out{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:48px;align-items:start}#panel{position:sticky;top:14px;height:auto;max-height:calc(100dvh - 28px);border:1px solid var(--line);border-radius:18px}#bar,#close{display:none}body:has(#bar:not([hidden])){padding-bottom:0}}
 main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}footer a{color:var(--ink)}
 #banner{position:relative;display:flex;border-radius:18px;overflow:hidden;background:#1f1e1b;color:#fff;min-height:clamp(230px,34vw,340px)}
 #art{position:absolute;inset:0;display:flex}#art img{flex:1;width:0;height:100%;object-fit:cover;object-position:50% 25%}
@@ -55,7 +75,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 #tabs button{background:none;border-radius:0;padding:0;min-height:52px;font-size:clamp(15px,4.4vw,17px);white-space:nowrap;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px}#tabs button span{font-weight:500;font-size:14px;margin-left:3px}
 #tabs [aria-selected=true]{color:var(--ink);border-color:var(--fire)}
 [role=tabpanel]{outline-offset:6px}[role=tabpanel]>p{margin-top:14px;color:var(--soft);max-width:66ch}[role=tabpanel] h3{margin:26px 0 4px}
-.list{display:grid;gap:0 56px;margin-top:6px}@media(min-width:760px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.list{display:grid;gap:0 48px;margin-top:6px}@container(min-width:700px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .list li{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
 .list li.split,.list li.none{display:block;grid-column:1/-1}.split{padding-top:26px!important;font-weight:800;font-size:18px;line-height:1.3}.split small{display:block;font-weight:400}
 .pic,.pic:hover{flex:none;padding:0;min-height:0;width:92px;aspect-ratio:488/680;border-radius:5px;background:var(--fill);overflow:hidden}.pic img{display:block;width:100%;height:100%}
@@ -64,17 +84,17 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 .fit{flex:none;text-align:end;font-weight:800;font-size:24px;line-height:.95;letter-spacing:-.03em}.fit small{display:block;font-weight:400;font-size:13px;letter-spacing:0;margin-top:3px}
 .card .mana{font-size:15px;margin:5px 0}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:4px}.price b{display:block}.price small{display:block;font-size:13px}
-.lock{padding:0 14px;font-size:14px}.list .lock{border:solid transparent;border-width:5px 0;background-clip:padding-box;border-radius:12px/16px;margin-block:-5px}
+.acts{display:flex;gap:6px}.lock,.act{padding:0 14px;font-size:14px}.list .act,.list .act:hover{background-color:var(--ink);color:var(--bg)}.list .done .act{background-color:var(--fill);color:var(--ink)}.list .done :is(.pic,.head){opacity:.45}.list .done .lock{display:none}.list :is(.lock,.act){border:solid transparent;border-width:5px 0;background-clip:padding-box;border-radius:12px/16px;margin-block:-5px}
 #locks{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}#lockbox{margin-top:30px}#lockbox>p,#few{margin-top:4px;color:var(--soft)}
 #fewbox{margin-top:30px}
-.chart{display:grid;gap:8px 56px;align-items:center;margin-top:8px}@media(min-width:760px){.chart{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart{display:grid;gap:8px 56px;align-items:center;margin-top:8px}@container(min-width:700px){.chart{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chart svg{display:block;width:100%;max-width:460px;margin:auto}.chart svg text{font:500 13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--soft)}.chart svg .n{font-weight:800;font-size:15px;fill:var(--ink)}
 .grid{fill:none;stroke:var(--line)}.avg{fill:none;stroke:var(--avg);stroke-width:2;stroke-dasharray:5 4}.near{fill:none;stroke:var(--near);stroke-width:2}.you{fill:var(--you);fill-opacity:.12;stroke:var(--you);stroke-width:2.5}.chart path{stroke-linejoin:round}.area{stroke:none}.open{fill:none}.chart circle{fill:var(--you);stroke:var(--bg);stroke-width:2}
 .chart table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.chart th,.chart td{padding:9px 0 9px 10px;text-align:end;border-bottom:1px solid var(--line);font-weight:400}.chart tr>:first-child{text-align:start;padding-left:0}.chart td:nth-child(2){font-weight:800}.chart thead th{font-size:14px;color:var(--soft);vertical-align:bottom}.chart thead svg{width:24px;height:10px;margin:0 0 2px auto}
 #about{margin-top:34px;border-block:1px solid var(--line)}#about summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}#about p{margin:0 0 16px;color:var(--soft);max-width:70ch}
 #view{border:0;padding:16px;margin:auto;max-width:100vw;max-height:100dvh;background:none;color:#fff;overflow:auto}#view::backdrop{background:#000d}
 #sides{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#sides img{background-size:cover;aspect-ratio:488/680;width:min(calc(100vw - 48px),calc((100dvh - 170px)*.717),420px);border-radius:4.6%/3.3%}
-#stats{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin-top:14px;font-size:15px;color:#ffffffc4}#stats b,#buy b{color:#fff}#buy{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;margin-top:6px;font-size:15px;color:#ffffffc4}#buy a{display:flex;align-items:center;min-height:44px;color:#fff;text-underline-offset:3px}
+#do{text-align:center;margin-top:6px}#do:empty{display:none}#stats{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin-top:14px;font-size:15px;color:#ffffffc4}#stats b,#buy b{color:#fff}#buy{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;margin-top:6px;font-size:15px;color:#ffffffc4}#buy a{display:flex;align-items:center;min-height:44px;color:#fff;text-underline-offset:3px}
 </style></head><body>
 <header class="in"><div class="top"><span class="brand"><img src="brand/icon.svg" alt="" width="32" height="32">Tuned 99</span>
 <details id="who"><summary aria-label="Supported commanders">Commanders</summary><ul id="names"></ul></details></div>
@@ -82,10 +102,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <label for="deck" hidden>Decklist</label>
 <textarea id="deck" spellcheck="false" autocomplete="off" placeholder="Paste a Moxfield text export, commander included"></textarea>
 <div class="row"><button id="run">Tune deck</button><button id="clear">Clear</button></div></div>
-<div id="folded" hidden><p><b>Decklist</b> <span id="count"></span></p><button id="copy" aria-label="Copy as Markdown">Copy</button><button id="change">Edit</button></div>
-<p id="msg" role="status">Loading…</p>
-<textarea id="md" aria-label="Results as Markdown" readonly hidden></textarea></header>
-<main class="in" id="out" hidden>
+<div id="folded" hidden><p><b>Decklist</b> <span id="count"></span></p><button id="change">New list</button></div>
+<p id="msg" role="status">Loading…</p></header>
+<main class="in" id="out" hidden><div id="left">
 <div id="banner"><div id="art"></div><div id="who-is"><div id="colors"></div><h2 id="lead"></h2><div id="facts"></div><p id="credit"></p></div></div>
 <div id="notes"></div>
 <div id="tabs" role="tablist"><button role="tab" id="t-adds" aria-controls="p-adds">Adds <span></span></button><button role="tab" id="t-cuts" aria-controls="p-cuts">Cuts <span></span></button><button role="tab" id="t-lands" aria-controls="p-lands">Lands <span></span></button><button role="tab" id="t-stats" aria-controls="p-stats">Deck stats</button></div>
@@ -96,15 +115,24 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <section id="lockbox"><h3>Kept cards</h3><p>Never suggested as cuts. Tap one to undo.</p><div id="locks"></div></section>
 <section id="fewbox"><h3>Not judged</h3><p id="few"></p></section>
 <details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
+</div>
+<dialog id="panel" aria-label="Your deck"><div id="top"><h2><span id="size"></span> <small id="diff"></small></h2><button id="undo">Undo</button><button id="close" aria-label="Close">Done</button></div>
+<button id="fresh" hidden>Refresh suggestions</button>
+<div id="find"><input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Add a card" placeholder="Add a card" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><ul id="hits" role="listbox" aria-label="Cards" hidden></ul></div>
+<div id="tools"><label>Sort <select id="sort"><option value="name">Name</option><option value="fit">Weakest fit</option><option value="mv">Mana value</option></select></label><details id="copies"><summary>Copy</summary><div><button data-copy="list">Decklist</button><button data-copy="changes">Only the changes</button><button data-copy="report">Full report, as Markdown</button></div></details></div>
+<p id="did" role="status"></p><textarea id="md" aria-label="Text to copy" readonly hidden></textarea>
+<div id="cards"></div></dialog>
 </main>
+<div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
-<dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p></dialog>
-<script src="engine.js?v=90ee99cff1"></script>
+<dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
+<script src="engine.js?v=fc4987dee1"></script>
 <script>{
-const VERSION = '90ee99cff1';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = 'fc4987dee1';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
-const save = (k, v) => { try { localStorage.setItem('tuner-' + k, v); } catch {} }, read = k => { try { return localStorage.getItem('tuner-' + k); } catch { return null; } };
+const STORE = location.pathname.includes('/dev/') ? 'tuner-dev-' : 'tuner-';   // the dev copy shares the site's address, so it keeps its own data
+const save = (k, v) => { try { localStorage.setItem(STORE + k, v); } catch {} }, read = k => { try { return localStorage.getItem(STORE + k); } catch { return null; } };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), pc = v => Math.round(100 * Math.min(1, Math.max(0, v)));
 // Pictures load from Scryfall when they are about to be seen.
 const image = (id, size, side = 'front') => `https://cards.scryfall.io/${size}/${side}/${id[0]}/${id[1]}/${id}.webp`;
@@ -163,8 +191,8 @@ const tag = c => { const o = offer(c); return o && o.price ? `<b>${cad(o)}</b><s
 const both = c => { const o = offer(c); return (o && o.price ? `<a href="${SHOP}/products/${encodeURIComponent(o.handle)}" target="_blank" rel="noopener">${cad(o)} at Face to Face${CONDITION[o.condition] ? ', ' + CONDITION[o.condition] : ''}</a>` : o ? '<span>Sold out at Face to Face</span>' : '') + (price(c) ? `<span><b>${price(c)}</b> in the US</span>` : ''); };
 const paintPrices = () => { for (const e of document.querySelectorAll('[data-price]')) e.innerHTML = tag({name: e.dataset.price}); for (const e of document.querySelectorAll('[data-both]')) e.innerHTML = both({name: e.dataset.both}); };
 let asking = 0;
-async function getPrices(names) {
-  const mine = ++asking, old = Date.now() - DAY, need = names.filter(n => !(prices[n] && prices[n][1] > old) && !n.includes('"'));
+async function getPrices(names, extra) {   // extra: one more card, which doesn't replace the list being asked about
+  const mine = extra ? asking : ++asking, old = Date.now() - DAY, need = names.filter(n => !(prices[n] && prices[n][1] > old) && !n.includes('"'));
   // Scryfall takes searches of up to 1,000 characters, at most two a second.
   const groups = []; for (const n of need) { const q = `!"${n}"`, g = groups[groups.length - 1]; if (g && g.length + q.length < 900) groups[groups.length - 1] += ' or ' + q; else groups.push(q); }
   for (const [i, g] of groups.entries()) {
@@ -180,10 +208,12 @@ async function getPrices(names) {
   save('prices', JSON.stringify(prices));
 }
 const tags = c => [c.land ? '' : c.roles.join(', '), c.precon ? 'precon' : '', c.gc ? 'Game Changer' : '', c.unusual ? 'unusual pick' : ''].filter(Boolean).join(' · ');
-const item = (c, lock) => `<li>${thumb(c)}<div class="card"><div class="head"><div><span class="name"${c.pic ? ` data-card="${esc(c.name)}"` : ''}>${esc(c.name)}</span>${mana(c.cost)}<small>${esc(tags(c))}</small></div><span class="fit">${pc(c.fit)}%<small>fit</small></span></div><div class="foot"><span class="price" data-price="${esc(c.name)}">${tag(c)}</span>${lock ? `<button class="lock" data-lock="${esc(c.name)}">Keep</button>` : ''}</div></div></li>`;
+const name = c => `<span class="name" data-card="${esc(c.name)}">${esc(c.name)}</span>`;
+const item = (c, lock) => `<li>${thumb(c)}<div class="card"><div class="head"><div>${name(c)}${mana(c.cost)}<small>${esc(tags(c))}</small></div><span class="fit">${pc(c.fit)}%<small>fit</small></span></div><div class="foot"><span class="price" data-price="${esc(c.name)}">${tag(c)}</span><span class="acts">${lock ? `<button class="lock" data-lock="${esc(c.name)}">Keep</button>` : ''}<button class="act" data-toggle="${esc(c.name)}" data-word="${lock ? 'Cut' : 'Add'}"></button></span></div></div></li>`;
 const fill = (id, rows) => $(id).innerHTML = rows.map(c => item(c)).join('') || '<li class="none"><small>None.</small></li>';
 const fillCuts = (id, rows) => { const weak = rows.filter(c => !c.room), room = rows.filter(c => c.room); $(id).innerHTML = (weak.map(c => item(c, true)).join('') || '<li class="none"><small>Nothing here is a weak fit.</small></li>') + (room.length ? `<li class="split">These fit your deck<small>Cut only to make room.</small></li>${room.map(c => item(c, true)).join('')}` : ''); };
 
+// The parts that follow every edit: the numbers at the top, the notes, the stats and the deck itself.
 function show(r, deck) {
   const d = model.d, size = r.total + d.commander.length;
   const gc = index.rules.brackets[BRACKET].game_changers;
@@ -192,23 +222,129 @@ function show(r, deck) {
   if (gc !== null && r.gameChangers.length > gc) notes.push(`That is over the limit of ${gc} Game Changers in Bracket ${BRACKET}: ${r.gameChangers.join(', ')}.`);
   if (r.fastMana.length && BRACKET < 4) notes.push(`Fast mana isn't allowed in Bracket ${BRACKET}: ${r.fastMana.join(', ')}.`);
   if (r.leftOut) notes.push(`${r.leftOut === 1 ? 'One deck in the data is' : r.leftOut + ' decks in the data are'} nearly the same as this list, so ${r.leftOut === 1 ? 'it was' : 'they were'} left out of the scoring.`);
-  $('lead').textContent = d.commander.join(' and ');
+  $('lead').textContent = nameOf(d);
   if ($('art').dataset.of !== d.name) { $('art').dataset.of = d.name; $('art').innerHTML = d.art.map(([id]) => `<img src="${image(id, 'art')}" alt="" referrerpolicy="no-referrer">`).join(''); }
   $('colors').innerHTML = mana(colors(d.identity));
   $('credit').textContent = `Art by ${[...new Set(d.art.map(a => a[1]))].join(' and ')}, © Wizards of the Coast`;
   $('facts').innerHTML = `<span><b>${size}</b> cards${size === 100 ? '' : ', not 100'}</span><span><b>${r.lands}</b> lands (usually ${d.landRange[0]} to ${d.landRange[1]})</span><span><b>${r.gameChangers.length}</b> Game Changer${r.gameChangers.length === 1 ? '' : 's'}</span>`;
   $('notes').innerHTML = notes.filter(n => n !== sizeNote).map(n => `<p>${esc(n)}</p>`).join('');
-  $('count').textContent = `${size} cards`;
-  for (const [t, n] of [['adds', r.adds.length], ['cuts', r.cuts.length], ['lands', r.landAdds.length + r.landCuts.length]]) $('t-' + t).querySelector('span').textContent = n;
-  fill('adds', r.adds); fill('landAdds', r.landAdds); fillCuts('cuts', r.cuts); fillCuts('landCuts', r.landCuts);
-  tab(shown); $('locks').innerHTML = [...locked].map(c => `<button class="lock" data-unlock="${esc(c)}">${esc(c)}</button>`).join('');
-  const few = [r.few.length ? `Too few decks run these to say anything: ${r.few.join(', ')}.` : '', r.unknown.length ? `Not found in any of the ${d.decks.toLocaleString()} decks, so check the spelling: ${r.unknown.join(', ')}.` : ''].filter(Boolean);
+  const few = [r.few.length ? `Too few decks run these to say anything: ${r.few.join(', ')}.` : '', r.unknown.length ? `Not found, so check the spelling: ${r.unknown.join(', ')}.` : ''].filter(Boolean);
   last = {r, deck, size, notes, few}; $('md').hidden = true; drawStats(r.stats, d);
   $('fewbox').hidden = !few.length; $('few').textContent = few.join(' ');
-  $('limits').textContent = `The data is ${d.decks.toLocaleString()} public ${d.commander.join(' and ')} decks on EDHREC, saved ${day(d.saved[0])} to ${day(d.saved[1])}. ${d.scored < d.decks ? `Every list is scored on the ${d.scored.toLocaleString()} that run little of the precon, because there its cards were picked on purpose. ` : ''}The model knows what players run, not what wins. It doesn't check for two-card combos, which Bracket 3 bans, or for companion rules. Card types such as ramp and removal are the tags that Scryfall's community gives cards. They don't affect the lists.`;
-  $('out').hidden = false;
+  $('limits').textContent = `The data is ${d.decks.toLocaleString()} public ${nameOf(d)} decks on EDHREC, saved ${day(d.saved[0])} to ${day(d.saved[1])}. ${d.scored < d.decks ? `Every list is scored on the ${d.scored.toLocaleString()} that run little of the precon, because there its cards were picked on purpose. ` : ''}The model knows what players run, not what wins. It doesn't check for two-card combos, which Bracket 3 bans, or for companion rules. Card types such as ramp and removal are the tags that Scryfall's community gives cards. They don't affect the lists.`;
+  $('out').hidden = $('bar').hidden = false; placePanel(); drawDeck();
+}
+// The suggestions stay put while cards are added and cut, until someone asks for new ones.
+let offered, at;   // the suggestions on the page, and the deck they are for
+function suggest() {
+  const {r} = last; offered = r; at = same(work); $('fresh').hidden = $('fresh2').hidden = true;
+  for (const [t, n] of [['adds', r.adds.length], ['cuts', r.cuts.length], ['lands', r.landAdds.length + r.landCuts.length]]) $('t-' + t).querySelector('span').textContent = n;
+  fill('adds', r.adds); fill('landAdds', r.landAdds); fillCuts('cuts', r.cuts); fillCuts('landCuts', r.landCuts); drawLocks(); paint();
   const listed = [...r.adds, ...r.cuts, ...r.landAdds, ...r.landCuts].map(c => c.name); getPrices(listed); getOffers(listed);
 }
+function drawLocks() { $('locks').innerHTML = [...locked].map(c => `<button class="lock" data-unlock="${esc(c)}">${esc(c)}</button>`).join(''); tab(shown); }
+
+// The deck being worked on. work and base map card names to counts: as it is now, and as it was pasted.
+let work = {}, base = {}, raw = {}, past = [], pending;
+const same = q => JSON.stringify(Object.entries(q).sort());
+const count = q => Object.values(q).reduce((t, n) => t + n, 0);
+const facts = n => model.cards[n] || {name: n, cost: '', group: 'Not found', mv: 99, i: -1, roles: []};
+const fitOf = n => { const {i} = facts(n); return i < 0 || !last ? null : last.deck.fit[i]; };
+const percent = n => { const f = fitOf(n); return f === null ? '–' : pc(f) + '%'; };
+const line = (n, c) => `${n} ${raw[fold(c)] || c}`;
+// In the layout of a Moxfield text export: the cards, an empty line, the commander.
+const listText = q => [...Object.keys(q).sort((a, b) => a.localeCompare(b)).map(c => line(q[c], c)), '', ...model.d.commander.map(c => line(1, c))].join('\n');
+function changes() {
+  const all = [...new Set([...Object.keys(base), ...Object.keys(work)])].sort((a, b) => a.localeCompare(b)).map(c => [c, (work[c] || 0) - (base[c] || 0)]);
+  return {plus: all.filter(c => c[1] > 0), minus: all.filter(c => c[1] < 0).map(([c, n]) => [c, -n])};
+}
+function drawDeck() {
+  const {plus, minus} = changes(), sum = l => l.reduce((t, c) => t + c[1], 0), size = count(work) + model.d.commander.length, diff = [plus.length ? '+' + sum(plus) : '', minus.length ? '−' + sum(minus) : ''].filter(Boolean).join(' ');
+  $('size').textContent = `${size}/100`; $('diff').textContent = diff; $('barsize').textContent = `${size}/100${diff ? ' · ' + diff : ''}`; $('count').textContent = `${size} cards`;
+  $('undo').disabled = !past.length; $('fresh').hidden = $('fresh2').hidden = same(work) === at;
+  const by = {name: () => 0, fit: (a, b) => (fitOf(a) ?? 9) - (fitOf(b) ?? 9), mv: (a, b) => facts(a).mv - facts(b).mv}[$('sort').value];
+  const who = c => { const k = facts(c); return `${k.group === 'Not found' ? `<span class="who">${esc(c)}</span>` : `<button class="who" data-card="${esc(c)}">${esc(c)}</button>`}${mana(k.cost || '')}`; };
+  const row = c => `<li${base[c] ? '' : ' class="new"'}><span class="n">${work[c]}</span>${who(c)}${facts(c).basic ? `<button class="x" data-less="${esc(c)}" aria-label="One less ${esc(c)}">−</button><button class="x" data-more="${esc(c)}" aria-label="One more ${esc(c)}">+</button>` : `<span class="f">${percent(c)}</span><button class="x" data-toggle="${esc(c)}" aria-label="Cut ${esc(c)}">×</button>`}</li>`;
+  const names = Object.keys(work).sort((a, b) => a.localeCompare(b)).sort(by), part = (title, n, rows) => rows.length ? `<h3>${title} <small>${n}</small></h3><ul>${rows.join('')}</ul>` : '';
+  const gone = Object.keys(base).filter(c => !work[c]).sort((a, b) => a.localeCompare(b));
+  $('cards').innerHTML = part('Cut', gone.length, gone.map(c => `<li class="gone">${who(c)}<button class="x back" data-toggle="${esc(c)}">Put back</button></li>`))
+    + part('Commander', model.d.commander.length, model.d.commander.map(c => `<li><span class="n">1</span><button class="who" data-card="${esc(c)}">${esc(c)}</button></li>`))
+    + [['Creature', 'Creatures'], ['Planeswalker', 'Planeswalkers'], ['Instant', 'Instants'], ['Sorcery', 'Sorceries'], ['Artifact', 'Artifacts'], ['Enchantment', 'Enchantments'], ['Battle', 'Battles'], ['Land', 'Lands'], ['Other', 'Other'], ['Not found', 'Not found']]
+      .map(([g, title]) => { const l = names.filter(c => facts(c).group === g); return part(title, l.reduce((t, c) => t + work[c], 0), l.map(row)); }).join('');
+}
+// The Add and Cut buttons in the suggestions say Undo once they are used.
+function paint() { for (const b of document.querySelectorAll('.list [data-toggle]')) { const done = !!work[b.dataset.toggle] === (b.dataset.word === 'Add'); b.textContent = done ? 'Undo' : b.dataset.word; b.ariaLabel = `${b.textContent}${done ? ` ${b.dataset.word.toLowerCase()}` : ''} ${b.dataset.toggle}`; b.closest('li').classList.toggle('done', done); } }
+function store() { const t = listText(work); $('deck').value = was = t; save('list', t); }
+function edited() {
+  store(); drawDeck(); paint(); clearTimeout(pending); pending = setTimeout(rescore, 300);
+}
+function rescore() { clearTimeout(pending); pending = 0; const deck = new Deck(model, work, index.rules, BRACKET, locked); show(deck.report(), deck); }
+function change(card, n) {
+  past.push({...work}); if (n > 0) work[card] = n; else delete work[card];
+  tell(`${n > 0 ? 'Added' : 'Cut'} ${card}.`); edited();
+}
+const toggle = c => change(c, work[c] ? 0 : base[c] || 1);
+function tell(text) { $('did').textContent = text; }
+function refresh() { rescore(); suggest(); const y = $('notes').getBoundingClientRect().bottom + scrollY + 14; if (scrollY > y) scrollTo(0, y); }
+
+// On a wide screen the deck is always there; on a phone it opens over the page.
+const wide = matchMedia('(min-width:1000px)');
+function placePanel() { const p = $('panel'); if (wide.matches) { if (p.matches(':modal')) p.close(); p.setAttribute('open', ''); } else if (p.open && !p.matches(':modal')) p.removeAttribute('open'); }
+wide.addEventListener('change', placePanel);
+$('open').addEventListener('click', () => { tell(''); $('panel').showModal(); $('panel').scrollTop = 0; });
+$('close').addEventListener('click', () => $('panel').close());
+for (const b of ['fresh', 'fresh2']) $(b).addEventListener('click', () => { if ($('panel').matches(':modal')) $('panel').close(); refresh(); });
+$('undo').addEventListener('click', () => { work = past.pop(); tell('Undone.'); edited(); });
+$('sort').addEventListener('change', drawDeck);
+document.addEventListener('click', e => {
+  const {toggle: t, more, less} = (e.target.closest('[data-toggle],[data-more],[data-less]') || {dataset: {}}).dataset; if (!(t || more || less) || busy) return;
+  const spots = () => [...$('cards').querySelectorAll('.x')], here = spots().indexOf(e.target);
+  if (t) toggle(t); else change(more || less, (work[more || less] || 0) + (more ? 1 : -1));
+  if (here >= 0) spots()[Math.min(here, spots().length - 1)]?.focus({preventScroll: true});
+});
+
+// Add a card: names complete as they are typed. The cards that players run come from the data; for the rest, Scryfall is asked.
+let hits = [], pick = 0, looking;
+// Cards already in the deck come last, since they can't be added again.
+const found = text => { const l = model.search(text, last.deck.fit, 60), there = c => work[c.name] && !c.basic; return [...l.filter(c => !there(c)), ...l.filter(there)].slice(0, 8); };
+function drawHits() {
+  $('hits').hidden = !hits.length; $('q').ariaExpanded = !!hits.length; pick = Math.min(pick, Math.max(0, hits.length - 1));
+  $('hits').innerHTML = hits.map((c, i) => `<li role="option" id="hit${i}" data-hit="${i}" aria-selected="${i === pick}"${work[c.name] && !c.basic ? ' aria-disabled="true"' : ''}><span>${esc(c.name)}</span>${mana(c.cost || '')}<small>${work[c.name] && !c.basic ? 'In deck' : c.basic ? '' : c.i < 0 ? '–' : percent(c.name) + ' fit'}</small></li>`).join('');
+  if (hits.length) $('q').setAttribute('aria-activedescendant', 'hit' + pick); else $('q').removeAttribute('aria-activedescendant');
+}
+$('q').addEventListener('input', () => {
+  const text = $('q').value; hits = found(text); pick = 0; drawHits(); clearTimeout(looking);
+  if (text.trim().length > 2 && hits.length < 8) looking = setTimeout(async () => {
+    try {
+      const m = model, r = await fetch('https://api.scryfall.com/cards/search?q=' + encodeURIComponent(`name:"${text.trim().replaceAll('"', '')}" legal:commander id<=${m.d.identity || 'C'}`)); if (!r.ok) return;
+      const {data} = await r.json(); if ($('q').value !== text || m !== model) return;
+      for (const c of data) m.add(c);
+      const old = hits.map(c => c.name); hits = [...hits, ...found(text).filter(c => !old.includes(c.name))].slice(0, 8); drawHits();
+    } catch {}   // offline: the cards in the data are still found
+  }, 300);
+});
+function choose(i) {
+  const c = hits[i]; if (!c) return; if (work[c.name] && !c.basic) return tell(`${c.name} is already in the deck.`);
+  $('q').value = ''; hits = []; drawHits(); change(c.name, (work[c.name] || 0) + 1); $('q').focus();
+}
+$('q').addEventListener('keydown', e => {
+  const step = {ArrowDown: 1, ArrowUp: -1}[e.key];
+  if (step && hits.length) { e.preventDefault(); pick = (pick + step + hits.length) % hits.length; drawHits(); }
+  else if (e.key === 'Enter') { e.preventDefault(); choose(pick); }
+  else if (e.key === 'Escape' && hits.length) { e.preventDefault(); hits = []; drawHits(); }
+});
+$('hits').addEventListener('pointerdown', e => e.preventDefault());   // the field keeps the keyboard open
+$('hits').addEventListener('click', e => { const l = e.target.closest('[data-hit]'); if (l) choose(+l.dataset.hit); });
+document.addEventListener('click', e => { if (hits.length && !$('find').contains(e.target)) { hits = []; drawHits(); } if (!$('copies').contains(e.target)) $('copies').open = false; });
+
+$('copies').addEventListener('click', async e => {
+  const kind = e.target.dataset.copy; if (!kind) return; if (pending) rescore();
+  const {plus, minus} = changes(), lines = l => l.map(([c, n]) => line(n, c)).join('\n');
+  const text = kind === 'list' ? listText(work) + '\n' : kind === 'report' ? markdown() : [minus.length && 'Cut:\n' + lines(minus), plus.length && 'Add:\n' + lines(plus)].filter(Boolean).join('\n\n') || 'No changes yet.';
+  $('copies').open = false;
+  try { await navigator.clipboard.writeText(text); $('md').hidden = true; tell({list: 'Decklist copied. Paste it into Moxfield.', changes: 'Changes copied.', report: 'Report copied as Markdown.'}[kind]); }
+  catch { $('md').value = text; $('md').hidden = false; $('md').focus(); $('md').select(); tell("Copying was blocked, so here's the text, already selected."); }
+});
 
 // Deck stats: the kinds of card as a hexagon and the mana curve as lines, each with its numbers in a table.
 const LABELS = {creature: 'Creatures', ramp: 'Ramp', draw: 'Card draw', removal: 'Removal', wipe: 'Board wipes', protection: 'Protection'}, STEPS = Array.from({length: CURVE}, (_, i) => i < CURVE - 1 ? `${i}` : `${i}+`);
@@ -265,6 +401,8 @@ function markdown() {
     part(title, 'Weakest first.', weak.length ? list(weak) : 'Nothing here is a weak fit.'); if (room.length) out.push('### These fit your deck', 'Cut them only to make room for something better.', list(room)); };
   out.push(`# ${name}: deck tuning`, [`- ${size} cards`, `- ${r.lands} lands (most decks run ${d.landRange[0]} to ${d.landRange[1]})`, `- ${r.gameChangers.length} Game Changers${r.gameChangers.length ? ': ' + r.gameChangers.join(', ') : ''}`].join('\n'), ...notes,
     `Fit is roughly the share of similar decks that run the card. The second number is the share of all ${r.scoredOn.toLocaleString()} decks used here. Prices are for the cheapest copy: in stock at Face to Face Games in Canadian dollars, and in the US from Scryfall.`);
+  const {plus, minus} = changes(), moved = l => l.map(([c, n]) => `- ${n} ${c}`).join('\n');
+  if (plus.length) part('Added so far', moved(plus)); if (minus.length) part('Cut so far', moved(minus));
   part('Adds', "Best fits first, out of the cards not in the deck.", list(r.adds)); cuts('Cuts', r.cuts);
   part('Land adds', list(r.landAdds)); cuts('Land cuts', r.landCuts);
   const grid = (head, rows) => [`| ${head} | Yours | Similar | Average |`, '|---|---|---|---|', ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n');
@@ -279,6 +417,17 @@ function markdown() {
 const day = s => new Date(s + 'T12:00').toLocaleDateString('en', {year: 'numeric', month: 'short', day: 'numeric'});
 const colors = ci => [...'WUBRG'].filter(k => ci.includes(k)).map(k => `{${k}}`).join('') || '{C}';
 const nameOf = c => c.commander.join(' and ');
+// The page's own spelling of each card, without the commander.
+function named(cards) { const out = {}; for (const [c, n] of Object.entries(cards)) if (!model.d.commander.some(k => fold(k) === fold(c))) { const k = model.byFold[fold(c)] || c; out[k] = (out[k] || 0) + n; } return out; }
+let kept = null;   // on a reload: the list as it was pasted, to go on comparing with it
+// Cards that no deck in the data runs: get their facts from Scryfall, so that they sit in the right place and count.
+async function lookUp(m, names) {
+  const need = [...new Set(names.filter(c => !m.byFold[fold(c)]))].slice(0, 75); if (!need.length) return;
+  try {
+    const r = await fetch('https://api.scryfall.com/cards/collection', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({identifiers: need.map(name => ({name}))}), signal: AbortSignal.timeout(5000)});
+    for (const c of (await r.json()).data) { const name = m.add(c); for (const f of c.card_faces || []) m.byFold[fold(f.name)] ??= name; }
+  } catch {}   // they are listed as not found
+}
 async function load(c) { return models[c.name] ||= new Model(await (await fetch(`data/${c.name}.json?v=${VERSION}`)).json()); }
 // Which commander is this list for? One commander can sit in another's deck, but never in a deck with fewer colors than its own.
 function detect(lead, cards) {
@@ -288,7 +437,7 @@ function detect(lead, cards) {
 }
 // Results always belong to the list in the box, so they go away when it can't be scored.
 function say(text, quiet) { $('msg').textContent = text; $('msg').classList.toggle('quiet', !!quiet); }   // quiet: only for screen readers
-function stop(html) { say(''); $('msg').innerHTML = html; $('out').hidden = true; foldList(false); }
+function stop(html) { say(''); $('msg').innerHTML = html; $('out').hidden = $('bar').hidden = true; foldList(false); }
 
 // fold: put the decklist away when done. Not while someone is typing in it.
 async function run(fold) {
@@ -298,7 +447,7 @@ async function run(fold) {
     const u = (text.match(/moxfield\.com\/decks\/[\w-]+/i) || [])[0];
     return stop(`Links can't be loaded here. ${u ? `<a href="https://${esc(u)}">Open the deck</a>` : 'Open the deck'}, export it, copy the text and paste that instead.`);
   }
-  const {lead, cards} = parseList(text);
+  const {lead, cards, raw: written} = parseList(text);
   if (!lead.length && !Object.keys(cards).length) return stop('No cards found. Each line should look like "1 Sol Ring".');
   const pick = detect(lead, cards);
   if (!pick) return stop(esc(lead.length ? `This page has no data for ${lead.join(' and ')} yet. See the Commanders list above.` : 'No supported commander found in this list. See the Commanders list above.'));
@@ -307,10 +456,11 @@ async function run(fold) {
     if (pick !== cur) { cur = pick; try { locked = new Set(JSON.parse(read('locks-' + cur.name) || '[]')); } catch { locked = new Set(); } }
     say('Checking your list…'); await new Promise(r => setTimeout(r, 30));
     model = await load(cur);
-    const deck = new Deck(model, cards, index.rules, BRACKET, locked), report = deck.report();
+    await lookUp(model, [...Object.keys(cards), ...Object.keys(kept || {})]);
     if ($('deck').value.trim() !== text) again = true;   // edited meanwhile
     else {
-      show(report, deck); say(`Found ${nameOf(cur)}. Results are below.`, true);
+      raw = written; past = []; tell(''); work = named(cards); base = kept ? named(kept) : {...work}; kept = null; save('base', listText(base));
+      rescore(); suggest(); say(`Found ${nameOf(cur)}. Results are below.`, true);
       if (fold) { foldList(true); tab('adds'); scrollTo(0, 0); }
     }
   } catch (e) { console.error(e); stop('Something went wrong while scoring the deck. Reload the page and try again.'); }
@@ -319,36 +469,36 @@ async function run(fold) {
 }
 
 $('run').addEventListener('click', () => run(true));
-let was = '';
+let was = '', pasted = false;
 // How much text the last edit put in: what's left once the unchanged start and end are taken off.
 function added(old, now) { let a = 0, b = 0; while (a < now.length && old[a] === now[a]) a++; while (b < now.length - a && b < old.length - a && old[old.length - 1 - b] === now[now.length - 1 - b]) b++; return now.length - a - b; }
 $('deck').addEventListener('input', () => {
-  const now = $('deck').value, pasted = added(was, now) > 40; was = now; $('intro').hidden = !!now;   // more than a line at once is a paste, however the keyboard reports it
-  save('list', now); $('out').hidden = true; $('md').hidden = true; say(''); clearTimeout(timer); timer = setTimeout(() => run(pasted), 500);
+  const now = $('deck').value; pasted ||= added(was, now) > 40; was = now; $('intro').hidden = !!now;   // more than a line at once is a paste, however the keyboard reports it
+  kept = null; save('list', now); $('out').hidden = $('bar').hidden = true; say(''); clearTimeout(timer); timer = setTimeout(() => { const p = pasted; pasted = false; run(p); }, 500);
 });
-$('change').addEventListener('click', () => { foldList(false); $('deck').focus(); });
-$('copy').addEventListener('click', async () => {
-  const text = markdown();
-  try { await navigator.clipboard.writeText(text); $('md').hidden = true; say('Copied as Markdown.', true); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 2000); }
-  catch { $('md').value = text; $('md').hidden = false; $('md').focus(); $('md').select(); say("Copying was blocked, so here's the text, already selected."); }
-});
+$('change').addEventListener('click', () => { foldList(false); $('deck').focus(); $('deck').select(); });
 $('clear').addEventListener('click', () => { $('deck').value = was = ''; save('list', ''); if (cur) save('locks-' + cur.name, ''); locked.clear(); run(); $('deck').focus(); });
 document.addEventListener('click', e => { if (!$('who').contains(e.target)) $('who').open = false; });
 $('who').addEventListener('keydown', e => { if (e.key === 'Escape') { $('who').open = false; $('who').firstElementChild.focus(); } });
-// A card, full size, with its numbers. Tapping anywhere closes it.
+// A card, full size, with its numbers. Tapping anywhere else closes it.
 $('out').addEventListener('click', e => {
   const b = e.target.closest('[data-card]'); if (!b) return;
-  const {r} = last, c = [...r.adds, ...r.cuts, ...r.landAdds, ...r.landCuts].find(k => k.name === b.dataset.card);
+  const c = facts(b.dataset.card), lead = model.d.commander.includes(c.name), byName = `https://api.scryfall.com/cards/named?format=image&version=large&exact=${encodeURIComponent(c.name)}`;
   // The picture from the list shows at once, and the full one covers it when it arrives.
-  $('sides').innerHTML = ['front', 'back'].slice(0, c.pic[1]).map(side => `<img src="${src(c, 'display', side)}" alt="${esc(c.name)}, ${side}" referrerpolicy="no-referrer" style="background-image:url(${src(c, 'grid', side)})">`).join('');
-  $('stats').innerHTML = `<span><b>${pc(c.fit)}%</b> fit</span><span>in <b>${pc(c.popularity)}%</b> of decks</span>`;
-  $('buy').dataset.both = c.name; $('buy').innerHTML = both(c);
+  $('sides').innerHTML = c.pic ? ['front', 'back'].slice(0, c.pic[1]).map(side => `<img src="${src(c, 'display', side)}" alt="${esc(c.name)}, ${side}" referrerpolicy="no-referrer" style="background-image:url(${src(c, 'grid', side)})">`).join('') : `<img src="${byName}" alt="${esc(c.name)}" referrerpolicy="no-referrer">`;
+  $('stats').innerHTML = c.i < 0 ? '' : `<span><b>${percent(c.name)}</b> fit</span><span>in <b>${pc(last.deck.p[c.i])}%</b> of decks</span>`;
+  $('do').innerHTML = lead || c.basic ? '' : `<button data-toggle="${esc(c.name)}">${work[c.name] ? 'Cut from deck' : 'Add to deck'}</button>`;
+  $('buy').dataset.both = c.name; $('buy').innerHTML = both(c); if (!c.basic) { getPrices([c.name], true); getOffers([c.name]); }
   $('view').showModal(); $('view').scrollTop = 0;
 });
 $('view').addEventListener('click', () => $('view').close());
 $('out').addEventListener('click', e => {
   const {lock, unlock} = e.target.dataset; if (!(lock || unlock) || busy) return;
-  lock ? locked.add(lock) : locked.delete(unlock); save('locks-' + cur.name, JSON.stringify([...locked])); run();
+  lock ? locked.add(lock) : locked.delete(unlock); save('locks-' + cur.name, JSON.stringify([...locked]));
+  if (same(work) === at) { rescore(); return suggest(); }
+  // Mid-edit the suggestions stay put, apart from the card that is now kept.
+  offered.cuts = offered.cuts.filter(c => !locked.has(c.name)); offered.landCuts = offered.landCuts.filter(c => !locked.has(c.name));
+  fillCuts('cuts', offered.cuts); fillCuts('landCuts', offered.landCuts); drawLocks(); paint();
 });
 (async () => {
   try {
@@ -357,7 +507,7 @@ $('out').addEventListener('click', e => {
     let text = $('deck').value || read('list');
     // Earlier versions of the page kept one deck per commander. Bring back the last one used.
     if (text === null) text = ['draft', 'deck-' + read('commander'), 'deck', ...index.commanders.map(c => 'deck-' + c.name)].map(read).find(t => { const l = t && parseList(t); return l && detect(l.lead, l.cards); }) || '';
-    $('deck').value = was = text; save('list', text); await run(true);
+    $('deck').value = was = text; save('list', text); const old = read('base'); kept = text && old ? parseList(old).cards : null; await run(true);
   } catch (e) { console.error(e); stop('The model did not load. Reload the page to try again.'); }
 })();
 }</script></body></html>

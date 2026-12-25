@@ -7,16 +7,17 @@ const key = n => n.split(/ \/{1,2} /)[0].trim();
 const fold = n => key(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'");
 
 function parseList(text) {
-  const lead = [], cards = {}; let section = '';
+  const lead = [], cards = {}, raw = {}; let section = '';
   for (let line of text.split(/\r?\n/)) {
     line = line.trim();
     const head = line.match(/^\W*([A-Za-z ]+?)\W*(\(\d+\))?:?$/);
     if (head && /^(commanders?|main|deck|mainboard|companion|sideboard|maybeboard|considering)$/i.test(head[1])) { section = head[1].toLowerCase(); continue; }
     const m = line.match(/^(\d+)x?\s+(.+?)(?:\s+\([A-Za-z0-9]+\).*)?(?:\s+[*#^].*)?$/);
     if (!m || /^(sideboard|maybeboard|considering)$/.test(section)) continue;
+    raw[fold(m[2])] ??= line.replace(/^\d+x?\s+/, '');   // as written, so that a chosen printing isn't lost
     if (section.startsWith('commander')) lead.push(key(m[2])); else cards[key(m[2])] = (cards[key(m[2])] || 0) + +m[1];
   }
-  return {lead, cards};
+  return {lead, cards, raw};
 }
 
 function decode(b, T) { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new T(a.buffer); }
@@ -63,11 +64,28 @@ class Model {
   constructor(d) {
     this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array);
     this.cards = {}; this.byFold = {};
-    d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, creature, mv], i) => {
-      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, creature: !!creature, mv, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
+    d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, creature, mv, group], i) => {
+      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, creature: !!creature, mv, group, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
     });
-    for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], i: -1, basic: true}; this.byFold[fold(s)] = s; }
+    for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], cost: '', mv: 0, group: 'Land', i: -1, basic: true}; this.byFold[fold(s)] = s; }
     this.main = new Ease(this, new Uint8Array(d.scored).fill(1), decode(d.diag, Float64Array));
+  }
+  // Take in a card that no deck in the data runs, from Scryfall. It gets no fit, but it counts in the list and the curve.
+  add(c) {
+    const name = key(c.name), face = (c.card_faces || [c])[0], front = (c.type_line || '').split(' // ')[0];
+    if (!this.cards[name]) this.cards[name] = {name, ci: c.color_identity.join(''), land: front.includes('Land'), gc: !!c.game_changer, legal: c.legalities.commander === 'legal', roles: ['other'],
+      pic: [c.id, c.image_uris ? 1 : (c.card_faces || [c]).length], cost: c.mana_cost || face.mana_cost || '', creature: (c.type_line || '').includes('Creature'), mv: Math.floor(c.cmc), i: -1,
+      group: ['Land', 'Creature', 'Planeswalker', 'Battle', 'Instant', 'Sorcery', 'Artifact', 'Enchantment'].find(t => front.includes(t)) || 'Other'};
+    this.byFold[fold(name)] ??= name; return name;
+  }
+  // Cards for a typed fragment: names that start with it, then a word in them, then anywhere. The best fits come first in each.
+  search(text, fit, n = 8) {
+    const t = fold(text.trimStart()); if (!t) return [];
+    const at = Object.entries(this.byFold).flatMap(([f, name]) => {
+      const i = f.indexOf(t), c = this.cards[name]; if (i < 0 || !c.legal || this.d.commander.includes(name) || [...c.ci].some(x => !this.d.identity.includes(x))) return [];
+      return [[f === t ? 0 : i === 0 ? 1 : /[^a-z0-9]/.test(f[i - 1]) ? 2 : 3, c.i < 0 ? -1 : fit[c.i], c]];
+    });
+    return at.sort((a, b) => a[0] - b[0] || b[1] - a[1] || (a[2].name < b[2].name ? -1 : 1)).slice(0, n).map(a => a[2]);
   }
   // Decks at least TWIN similar to x.
   twins(x) {
