@@ -12,10 +12,13 @@ function parseList(text) {
     line = line.trim();
     const head = line.match(/^\W*([A-Za-z ]+?)\W*(\(\d+\))?:?$/);
     if (head && /^(commanders?|main|deck|mainboard|companion|sideboard|maybeboard|considering)$/i.test(head[1])) { section = head[1].toLowerCase(); continue; }
-    const m = line.match(/^(\d+)x?\s+(.+?)(?:\s+\([A-Za-z0-9]+\).*)?(?:\s+[*#^].*)?$/);
+    const m = line.match(/^(\d+)x?\s+(.+?)(?:\s+\([A-Za-z0-9]+\).*)?(?:\s+[*#^\[].*)?$/);
     if (!m || /^(sideboard|maybeboard|considering)$/.test(section)) continue;
+    // Archidekt writes the card's category at the end, such as [Commander{top}] or [Maybeboard{noDeck}{noPrice}].
+    const category = (line.match(/\[([^\]]+)\]/) || ['', ''])[1].split(',')[0];
+    if (/^(sideboard|maybeboard|considering)\b|\{noDeck\}/i.test(category)) continue;
     raw[fold(m[2])] ??= line.replace(/^\d+x?\s+/, '');   // as written, so that a chosen printing isn't lost
-    if (section.startsWith('commander')) lead.push(key(m[2])); else cards[key(m[2])] = (cards[key(m[2])] || 0) + +m[1];
+    if (section.startsWith('commander') || /^commanders?\b/i.test(category)) lead.push(key(m[2])); else cards[key(m[2])] = (cards[key(m[2])] || 0) + +m[1];
   }
   return {lead, cards, raw};
 }
