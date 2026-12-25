@@ -100,7 +100,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <details id="who"><summary aria-label="Supported commanders">Commanders</summary><ul id="names"></ul></details></div>
 <div id="edit"><div id="intro"><h1>Know what to add and what to cut</h1><p>Paste your Commander deck. Every card is scored against thousands of real decks with the same commander.</p></div>
 <label for="deck" hidden>Decklist</label>
-<textarea id="deck" spellcheck="false" autocomplete="off" placeholder="Paste a Moxfield text export, commander included"></textarea>
+<textarea id="deck" spellcheck="false" autocomplete="off" placeholder="Paste a text export from Moxfield or Archidekt, commander included"></textarea>
 <div class="row"><button id="run">Tune deck</button><button id="clear">Clear</button></div></div>
 <div id="folded" hidden><p><b>Decklist</b> <span id="count"></span></p><button id="change">New list</button></div>
 <p id="msg" role="status">Loading…</p></header>
@@ -126,9 +126,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=cb2ccbb811"></script>
+<script src="engine.js?v=16c5ec4233"></script>
 <script>{
-const VERSION = 'cb2ccbb811';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = '16c5ec4233';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
 const STORE = location.pathname.includes('/dev/') ? 'tuner-dev-' : 'tuner-';   // the dev copy shares the site's address, so it keeps its own data
@@ -345,7 +345,7 @@ $('copies').addEventListener('click', async e => {
   const {plus, minus} = changes(), lines = l => l.map(([c, n]) => line(n, c)).join('\n');
   const text = kind === 'list' ? listText(work) + '\n' : kind === 'report' ? markdown() : [minus.length && 'Cut:\n' + lines(minus), plus.length && 'Add:\n' + lines(plus)].filter(Boolean).join('\n\n') || 'No changes yet.';
   $('copies').open = false;
-  try { await navigator.clipboard.writeText(text); $('md').hidden = true; tell({list: 'Decklist copied. Paste it into Moxfield.', changes: 'Changes copied.', report: 'Report copied as Markdown.'}[kind]); }
+  try { await navigator.clipboard.writeText(text); $('md').hidden = true; tell({list: 'Decklist copied. Paste it into your deck site.', changes: 'Changes copied.', report: 'Report copied as Markdown.'}[kind]); }
   catch { $('md').value = text; $('md').hidden = false; $('md').focus(); $('md').select(); tell("Copying was blocked, so here's the text, already selected."); }
 });
 
@@ -446,11 +446,12 @@ function stop(html) { say(''); $('msg').innerHTML = html; $('out').hidden = $('b
 async function run(fold) {
   clearTimeout(timer); if (!index) return; if (busy) { again = true; return; }
   const text = $('deck').value.trim(); if (!text) return stop('');
-  if (/^(https?:\/\/|www\.|moxfield\.com)\S+$/i.test(text)) {
-    const u = (text.match(/moxfield\.com\/decks\/[\w-]+/i) || [])[0];
-    return stop(`Links can't be loaded here. ${u ? `<a href="https://${esc(u)}">Open the deck</a>` : 'Open the deck'}, export it, copy the text and paste that instead.`);
-  }
   const {lead, cards, raw: written} = parseList(text);
+  const link = !Object.keys(cards).length && text.match(/(moxfield|archidekt)\.com\/(?:[\w-]+\/)*[\w-]+/i);
+  if (link) {   // neither site lets another page read its decks
+    const mox = /mox/i.test(link[1]);
+    return stop(`${mox ? 'Moxfield' : 'Archidekt'} doesn't let other sites load its decks, so copy the list instead. <a href="https://${esc(link[0])}" target="_blank" rel="noopener">Open the deck</a>, choose ${mox ? '<b>More</b>, then <b>Export</b>' : '<b>Export</b> in its menu'}, copy it as plain text and paste it here.`);
+  }
   if (!lead.length && !Object.keys(cards).length) return stop('No cards found. Each line should look like "1 Sol Ring".');
   const pick = detect(lead, cards);
   if (!pick) return stop(esc(lead.length ? `This page has no data for ${lead.join(' and ')} yet. See the Commanders list above.` : 'No supported commander found in this list. See the Commanders list above.'));
