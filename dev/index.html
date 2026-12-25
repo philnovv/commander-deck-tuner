@@ -108,13 +108,13 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="banner"><div id="art"></div><div id="who-is"><div id="colors"></div><h2 id="lead"></h2><div id="facts"></div><p id="credit"></p></div></div>
 <div id="notes"></div>
 <div id="tabs" role="tablist"><button role="tab" id="t-adds" aria-controls="p-adds">Adds <span></span></button><button role="tab" id="t-cuts" aria-controls="p-cuts">Cuts <span></span></button><button role="tab" id="t-lands" aria-controls="p-lands">Lands <span></span></button><button role="tab" id="t-stats" aria-controls="p-stats">Deck stats</button></div>
-<div role="tabpanel" id="p-adds" aria-labelledby="t-adds"><p>Best fit first.</p><ul class="list" id="adds"></ul></div>
-<div role="tabpanel" id="p-cuts" aria-labelledby="t-cuts"><p>Weakest first. Tap Keep on a card you'll never cut.</p><ul class="list" id="cuts"></ul></div>
+<div role="tabpanel" id="p-adds" aria-labelledby="t-adds"><p>Every card with a fit of 25% or more, best first.</p><ul class="list" id="adds"></ul></div>
+<div role="tabpanel" id="p-cuts" aria-labelledby="t-cuts"><p>Lowest fit first. Tap Keep on a card you'll never cut.</p><ul class="list" id="cuts"></ul></div>
 <div role="tabpanel" id="p-lands" aria-labelledby="t-lands"><h3>Lands to add</h3><ul class="list" id="landAdds"></ul><h3>Lands to cut</h3><ul class="list" id="landCuts"></ul></div>
 <div role="tabpanel" id="p-stats" aria-labelledby="t-stats"><p>Your deck next to the 100 decks most like it and the average deck.</p><h3>Card types</h3><div class="chart" id="kinds"></div><h3>Mana curve</h3><div class="chart" id="curve"></div><p id="statsNote"></p></div>
 <section id="lockbox"><h3>Kept cards</h3><p>Never suggested as cuts. Tap one to undo.</p><div id="locks"></div></section>
 <section id="fewbox"><h3>Not judged</h3><p id="few"></p></section>
-<details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
+<details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits. Cuts are picked by fit, with popular cards that decks like yours skip counted lower, and then shown from the lowest fit.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
 </div>
 <dialog id="panel" aria-label="Your deck"><div id="top"><h2><span id="size"></span> <small id="diff"></small></h2><button id="undo">Undo</button><button id="close" aria-label="Close">Done</button></div>
 <button id="fresh" hidden>Refresh suggestions</button>
@@ -126,9 +126,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=fc4987dee1"></script>
+<script src="engine.js?v=cb2ccbb811"></script>
 <script>{
-const VERSION = 'fc4987dee1';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = 'cb2ccbb811';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
 const STORE = location.pathname.includes('/dev/') ? 'tuner-dev-' : 'tuner-';   // the dev copy shares the site's address, so it keeps its own data
@@ -401,12 +401,12 @@ function markdown() {
   const list = rows => rows.length ? rows.map((c, i) => `${i + 1}. **${c.name}**: fit ${pc(c.fit)}%, in ${pc(c.popularity)}% of decks${offer(c) ? offer(c).price ? `, ${cad(offer(c))} at Face to Face` : ', sold out at Face to Face' : ''}${price(c) ? `, ${price(c)} in the US` : ''}${tags(c) ? ` (${tags(c).replaceAll(' · ', ', ')})` : ''}`).join('\n') : 'None.';
   const part = (title, ...text) => out.push(`## ${title}`, ...text);
   const cuts = (title, rows) => { const weak = rows.filter(c => !c.room), room = rows.filter(c => c.room);
-    part(title, 'Weakest first.', weak.length ? list(weak) : 'Nothing here is a weak fit.'); if (room.length) out.push('### These fit your deck', 'Cut them only to make room for something better.', list(room)); };
+    part(title, 'Lowest fit first.', weak.length ? list(weak) : 'Nothing here is a weak fit.'); if (room.length) out.push('### These fit your deck', 'Cut them only to make room for something better.', list(room)); };
   out.push(`# ${name}: deck tuning`, [`- ${size} cards`, `- ${r.lands} lands (most decks run ${d.landRange[0]} to ${d.landRange[1]})`, `- ${r.gameChangers.length} Game Changers${r.gameChangers.length ? ': ' + r.gameChangers.join(', ') : ''}`].join('\n'), ...notes,
     `Fit is roughly the share of similar decks that run the card. The second number is the share of all ${r.scoredOn.toLocaleString()} decks used here. Prices are for the cheapest copy: in stock at Face to Face Games in Canadian dollars, and in the US from Scryfall.`);
   const {plus, minus} = changes(), moved = l => l.map(([c, n]) => `- ${n} ${c}`).join('\n');
   if (plus.length) part('Added so far', moved(plus)); if (minus.length) part('Cut so far', moved(minus));
-  part('Adds', "Best fits first, out of the cards not in the deck.", list(r.adds)); cuts('Cuts', r.cuts);
+  part('Adds', "Every card with a fit of 25% or more that isn't in the deck, best first.", list(r.adds)); cuts('Cuts', r.cuts);
   part('Land adds', list(r.landAdds)); cuts('Land cuts', r.landCuts);
   const grid = (head, rows) => [`| ${head} | Yours | Similar | Average |`, '|---|---|---|---|', ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n');
   part('Deck stats', statsNote(r.stats, d), '### Card types', grid('Cards', kindRows(r.stats)), '### Mana curve', grid('Mana value', curveRows(r.stats)));

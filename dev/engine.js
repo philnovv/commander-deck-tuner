@@ -119,11 +119,11 @@ class Deck {
     return true;
   }
   row(i) { const k = this.m.cards[this.names[i]]; return {...k, fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL}; }
-  // See lists() in recommend.py: one keep score decides both lists.
+  // See lists() in recommend.py: the keep score picks the cuts, and both lists are shown by fit.
   lists(land) {
     const n = land ? SHOW_LANDS : SHOW, all = this.names.map((_, i) => i).filter(i => this.m.cards[this.names[i]].land === land);
-    return {adds: all.filter(i => !this.x[i] && this.keep[i] >= ADD_LINE && this.allowed(this.names[i])).sort((a, b) => this.fit[b] - this.fit[a]).slice(0, n).map(i => this.row(i)),
-      cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).map(i => ({...this.row(i), room: this.keep[i] >= ADD_LINE}))};
+    return {adds: all.filter(i => !this.x[i] && this.fit[i] >= ADD_LINE && this.allowed(this.names[i])).sort((a, b) => this.fit[b] - this.fit[a]).map(i => this.row(i)),
+      cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).sort((a, b) => this.fit[a] - this.fit[b]).map(i => ({...this.row(i), room: this.fit[i] >= ADD_LINE}))};
   }
   // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks, and the average of all decks in on.
   stats(on) {
@@ -143,7 +143,7 @@ class Deck {
     // A model that has seen this very deck finds that everything fits, so leave it and its near-copies out.
     let ease = this.m.main; const twins = this.m.twins(this.x);
     for (const u of twins) if (ease.on[u]) ease = ease.without(u);
-    this.p = ease.p; this.fit = ease.fit(this.x); this.keep = ease.keep(this.fit);   // keep decides both lists
+    this.p = ease.p; this.fit = ease.fit(this.x); this.keep = ease.keep(this.fit);   // keep picks the cuts
     const s = this.lists(false), l = this.lists(true), q = this.q, cards = this.m.cards;
     return {adds: s.adds, cuts: s.cuts, landAdds: l.adds, landCuts: l.cuts,
       few: Object.keys(q).filter(n => cards[n].i < 0 && !cards[n].basic).sort(), unknown: this.unknown.map(u => u[0]),
