@@ -78,7 +78,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 .list{display:grid;gap:0 48px;margin-top:6px}@container(min-width:700px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .list li{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
 .list li.split,.list li.none{display:block;grid-column:1/-1}.split{padding-top:26px!important;font-weight:800;font-size:18px;line-height:1.3}.split small{display:block;font-weight:400}
-.pic,.pic:hover{flex:none;padding:0;min-height:0;width:92px;aspect-ratio:488/680;border-radius:5px;background:var(--fill);overflow:hidden}.pic img{display:block;width:100%;height:100%}
+.pic,.pic:hover{flex:none;align-self:flex-start;padding:0;min-height:0;width:92px;aspect-ratio:488/680;border-radius:5px;background:var(--fill);overflow:hidden}.pic img{display:block;width:100%;height:100%;object-fit:cover}
 .card{flex:1;display:flex;flex-direction:column}.head{display:flex;justify-content:space-between;gap:12px}
 .head small,.head .mana{display:flex}.name{display:block;font-weight:700;font-size:17px;line-height:1.25}.name[data-card]{cursor:pointer}
 .fit{flex:none;text-align:end;font-weight:800;font-size:24px;line-height:.95;letter-spacing:-.03em}.fit small{display:block;font-weight:400;font-size:13px;letter-spacing:0;margin-top:3px}
@@ -93,7 +93,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 .chart table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.chart th,.chart td{padding:9px 0 9px 10px;text-align:end;border-bottom:1px solid var(--line);font-weight:400}.chart tr>:first-child{text-align:start;padding-left:0}.chart td:nth-child(2){font-weight:800}.chart thead th{font-size:14px;color:var(--soft);vertical-align:bottom}.chart thead svg{width:24px;height:10px;margin:0 0 2px auto}
 #about{margin-top:34px;border-block:1px solid var(--line)}#about summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}#about p{margin:0 0 16px;color:var(--soft);max-width:70ch}
 #view{border:0;padding:16px;margin:auto;max-width:100vw;max-height:100dvh;background:none;color:#fff;overflow:auto}#view::backdrop{background:#000d}
-#sides{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#sides img{background-size:cover;aspect-ratio:488/680;width:min(calc(100vw - 48px),calc((100dvh - 170px)*.717),420px);border-radius:4.6%/3.3%}
+#sides{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;justify-content:center}#sides img{flex:none;object-fit:cover;background-size:cover;aspect-ratio:488/680;width:min(calc(100vw - 48px),calc((100dvh - 170px)*.717),420px);border-radius:4.6%/3.3%}
 #do{text-align:center;margin-top:6px}#do:empty{display:none}#stats{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;margin-top:14px;font-size:15px;color:#ffffffc4}#stats b,#buy b{color:#fff}#buy{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;margin-top:6px;font-size:15px;color:#ffffffc4}#buy a{display:flex;align-items:center;min-height:44px;color:#fff;text-underline-offset:3px}
 </style></head><body>
 <header class="in"><div class="top"><span class="brand"><img src="brand/icon.svg" alt="" width="32" height="32">Tuned 99</span>
