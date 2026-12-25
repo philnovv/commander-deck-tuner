@@ -32,13 +32,13 @@ class Ease {
     for (let u = 0; u < on.length; u++) if (on[u]) { this.N++; for (let k = m.start[u]; k < m.start[u + 1]; k++) p[m.items[k]]++; }
     for (let i = 0; i < m.n; i++) p[i] /= this.N;
   }
-  // P z, by conjugate gradients on (Z'Z + lambda I) w = z, where Z holds the centred decks.
+  // P z, by conjugate gradients on (Z'Z + diag(ridge)) w = z, where Z holds the centred decks.
   solve(z0) {
-    const {m, on, p, N} = this, {n, start, items} = m, lam = m.d.lambda, M = p.map(v => N * v * (1 - v) + lam);
+    const {m, on, p, N} = this, {n, start, items, ridge} = m, M = p.map((v, i) => N * v * (1 - v) + ridge[i]);
     const w = new Float64Array(n), r = z0.slice(), z = r.map((v, i) => v / M[i]), q = z.slice(), Aq = new Float64Array(n);
     let rz = 0, r0 = 0; for (let i = 0; i < n; i++) { rz += r[i] * z[i]; r0 += r[i] * r[i]; }
     for (let it = 0; it < 500; it++) {
-      let pq = 0; for (let i = 0; i < n; i++) { pq += p[i] * q[i]; Aq[i] = lam * q[i]; }
+      let pq = 0; for (let i = 0; i < n; i++) { pq += p[i] * q[i]; Aq[i] = ridge[i] * q[i]; }
       for (let u = 0; u < on.length; u++) if (on[u]) {
         let s = 0; for (let k = start[u]; k < start[u + 1]; k++) s += q[items[k]];
         for (let k = start[u]; k < start[u + 1]; k++) Aq[items[k]] += s;
@@ -58,14 +58,14 @@ class Ease {
     const on = this.on.slice(); on[u] = 0;
     return new Ease(m, on, this.diag.map((d, i) => d + c * w[i] * w[i] / (1 - c * h)));
   }
-  // EASE's zero-diagonal prediction p + (x - p) B, written with P: x_j - (P (x - p))_j / P_jj.
-  fit(x) { const w = this.solve(x.map((v, i) => v - this.p[i])); return x.map((v, i) => v - w[i] / this.diag[i]); }
+  // The prediction p + (x - p) B, written with P: B is EASE's zero-diagonal weights over the share of cards not hidden in training.
+  fit(x) { const w = this.solve(x.map((v, i) => v - this.p[i])); return x.map((v, i) => this.p[i] + (v - this.p[i] - w[i] / this.diag[i]) / (1 - this.m.d.hidden)); }
   keep(f) { return f.map((v, i) => v + LIFT_WEIGHT * (v - this.p[i])); }
 }
 
 class Model {
   constructor(d) {
-    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array);
+    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array); this.ridge = decode(d.ridge, Float64Array);
     this.cards = {}; this.byFold = {};
     d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, creature, mv, group], i) => {
       this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, creature: !!creature, mv, group, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
