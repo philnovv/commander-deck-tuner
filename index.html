@@ -129,6 +129,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <script src="engine.js?v=16c5ec4233"></script>
 <script>{
 const VERSION = '16c5ec4233';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const SERVER = '';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
 const STORE = location.pathname.includes('/dev/') ? 'tuner-dev-' : 'tuner-';   // the dev copy shares the site's address, so it keeps its own data
@@ -448,9 +449,15 @@ async function run(fold) {
   const text = $('deck').value.trim(); if (!text) return stop('');
   const {lead, cards, raw: written} = parseList(text);
   const link = !Object.keys(cards).length && text.match(/(moxfield|archidekt)\.com\/(?:[\w-]+\/)*[\w-]+/i);
-  if (link) {   // neither site lets another page read its decks
-    const mox = /mox/i.test(link[1]);
-    return stop(`${mox ? 'Moxfield' : 'Archidekt'} doesn't let other sites load its decks, so copy the list instead. <a href="https://${esc(link[0])}" target="_blank" rel="noopener">Open the deck</a>, choose ${mox ? '<b>More</b>, then <b>Export</b>' : '<b>Export</b> in its menu'}, copy it as plain text and paste it here.`);
+  if (link) {
+    const mox = /mox/i.test(link[1]), id = SERVER && (text.match(/archidekt\.com\/decks\/(\d+)/i) || [])[1], site = mox ? 'Moxfield' : 'Archidekt';
+    const steps = `<a href="https://${esc(link[0])}" target="_blank" rel="noopener">Open the deck</a>, choose ${mox ? '<b>More</b>, then <b>Export</b>' : '<b>Export</b> in its menu'}, copy it as plain text and paste it here.`;
+    if (!id) return stop(`${site} doesn't let other sites load its decks, so copy the list instead. ${steps}`);
+    stop('Loading the deck from Archidekt…'); let status = 0, list = '';
+    try { const r = await fetch(`${SERVER}/archidekt/${id}`, {signal: AbortSignal.timeout(15000)}); status = r.status; list = await r.text(); } catch {}
+    if ($('deck').value.trim() !== text) return;   // edited meanwhile
+    if (status !== 200) return stop(`${status === 404 ? "That deck wasn't found. It may be private." : status === 429 ? 'That was a lot of decks at once. Wait a minute and try again.' : "The deck didn't load."} You can also copy the list: ${steps[0].toLowerCase() + steps.slice(1)}`);
+    $('deck').value = was = list; save('list', list); kept = null; return run(true);
   }
   if (!lead.length && !Object.keys(cards).length) return stop('No cards found. Each line should look like "1 Sol Ring".');
   const pick = detect(lead, cards);

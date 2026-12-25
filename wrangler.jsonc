@@ -1,0 +1,10 @@
+{
+  // The small server behind deck links. Cloudflare builds it from this repository; see server/worker.js.
+  "name": "commander-deck-tuner",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {"PAGE": "https://philnovv.github.io"},
+  // At most 10 decks a minute for each visitor.
+  "ratelimits": [{"name": "LIMIT", "namespace_id": "1099", "simple": {"limit": 10, "period": 60}}]
+}
