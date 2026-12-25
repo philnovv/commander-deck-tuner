@@ -1,5 +1,6 @@
 // The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
-const LIFT_WEIGHT = 0.5, ADD_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8;
+const LIFT_WEIGHT = 0.5, ADD_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
+const SHAPE = ['creature', 'ramp', 'draw', 'removal', 'wipe', 'protection'];
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
 
 const key = n => n.split(/ \/{1,2} /)[0].trim();
@@ -60,10 +61,10 @@ class Ease {
 
 class Model {
   constructor(d) {
-    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array);
+    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.shape = decode(d.shape, Uint8Array);
     this.cards = {}; this.byFold = {};
-    d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost], i) => {
-      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
+    d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, creature], i) => {
+      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, creature: !!creature, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
     });
     for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], i: -1, basic: true}; this.byFold[fold(s)] = s; }
     this.main = new Ease(this, new Uint8Array(d.scored).fill(1), decode(d.diag, Float64Array));
@@ -106,6 +107,15 @@ class Deck {
     return {adds: all.filter(i => !this.x[i] && this.keep[i] >= ADD_LINE && this.allowed(this.names[i])).sort((a, b) => this.fit[b] - this.fit[a]).slice(0, n).map(i => this.row(i)),
       cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).map(i => ({...this.row(i), room: this.keep[i] >= ADD_LINE}))};
   }
+  // How many nonland cards of each kind: this deck, the average of the CLOSEST most similar decks, and the average of all decks in on.
+  // A card counts under everything it does.
+  shape(on) {
+    const {start, items, shape, cards} = this.m, K = SHAPE.length, size = this.x.reduce((a, b) => a + b, 0), all = [];
+    for (let u = 0; u < on.length; u++) if (on[u]) { let both = 0; for (let k = start[u]; k < start[u + 1]; k++) both += this.x[items[k]]; all.push([both / Math.max(start[u + 1] - start[u] + size - both, 1), u]); }
+    const near = [...all].sort((a, b) => b[0] - a[0]).slice(0, CLOSEST), mean = decks => SHAPE.map((_, i) => decks.reduce((t, [, u]) => t + shape[u * K + i], 0) / decks.length);
+    const yours = SHAPE.map(k => Object.entries(this.q).reduce((t, [c, n]) => t + (!cards[c].land && (k === 'creature' ? cards[c].creature : cards[c].roles.includes(k)) ? n : 0), 0));
+    return {yours, similar: mean(near), average: mean(all), closest: near.length};
+  }
   report() {
     // A model that has seen this very deck finds that everything fits, so leave it and its near-copies out.
     let ease = this.m.main; const twins = this.m.twins(this.x);
@@ -116,7 +126,7 @@ class Deck {
       few: Object.keys(q).filter(n => cards[n].i < 0 && !cards[n].basic).sort(), unknown: this.unknown.map(u => u[0]),
       lands: Object.keys(q).reduce((t, n) => t + (cards[n].land ? q[n] : 0), 0),
       total: Object.values(q).reduce((t, n) => t + n, 0) + this.unknown.reduce((t, u) => t + u[1], 0),
-      gameChangers: this.gcs(), fastMana: this.gcs().filter(c => this.fast.has(c)), scoredOn: ease.N, leftOut: twins.length};
+      gameChangers: this.gcs(), fastMana: this.gcs().filter(c => this.fast.has(c)), scoredOn: ease.N, leftOut: twins.length, shape: this.shape(ease.on)};
   }
 }
 if (typeof module !== 'undefined') module.exports = {Model, Deck, parseList};
