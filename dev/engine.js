@@ -121,7 +121,7 @@ class Deck {
     }
     return true;
   }
-  row(i) { const k = this.m.cards[this.names[i]]; return {...k, fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL}; }
+  row(i) { const k = this.m.cards[this.names[i]]; return {...k, fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL && !k.land}; }
   // See lists() in recommend.py: the keep score picks the cuts, and both lists are shown by fit.
   lists(land) {
     const n = land ? SHOW_LANDS : SHOW, all = this.names.map((_, i) => i).filter(i => this.m.cards[this.names[i]].land === land);
