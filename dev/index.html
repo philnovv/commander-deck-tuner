@@ -285,6 +285,8 @@ function change(card, n) {
 }
 const toggle = c => change(c, work[c] ? 0 : base[c] || 1);
 function tell(text) { $('did').textContent = text; }
+// New suggestions when nobody is looking at the old ones: on the way to another tab, or when the deck closes.
+function catchUp() { if (same(work) === at) return; if (pending) rescore(); suggest(); }
 function refresh() { rescore(); suggest(); const y = $('notes').getBoundingClientRect().bottom + scrollY + 14; if (scrollY > y) scrollTo(0, y); }
 
 // On a wide screen the deck is always there; on a phone it opens over the page.
@@ -293,6 +295,7 @@ function placePanel() { const p = $('panel'); if (wide.matches) { if (p.matches(
 wide.addEventListener('change', placePanel);
 $('open').addEventListener('click', () => { tell(''); $('panel').showModal(); $('panel').scrollTop = 0; });
 $('close').addEventListener('click', () => $('panel').close());
+$('panel').addEventListener('close', () => { if (!$('out').hidden) catchUp(); });   // also after the phone's back button
 for (const b of ['fresh', 'fresh2']) $(b).addEventListener('click', () => { if ($('panel').matches(':modal')) $('panel').close(); refresh(); });
 $('undo').addEventListener('click', () => { work = past.pop(); tell('Undone.'); edited(); });
 $('sort').addEventListener('change', drawDeck);
@@ -382,11 +385,11 @@ function tab(t) {
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const stuck = $('tabs').getBoundingClientRect().top <= 0;
-  tab(b.id.slice(2)); if (stuck) scrollTo(0, $('notes').getBoundingClientRect().bottom + scrollY + 14);   // start of the new list
+  const moved = b.id.slice(2) !== shown; tab(b.id.slice(2)); if (moved) catchUp(); if (stuck) scrollTo(0, $('notes').getBoundingClientRect().bottom + scrollY + 14);   // start of the new list
 });
 $('tabs').addEventListener('keydown', e => {
   const step = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!step) return;
-  const all = [...$('tabs').children], b = all[(all.indexOf(e.target) + step + all.length) % all.length]; tab(b.id.slice(2)); b.focus();
+  const all = [...$('tabs').children], b = all[(all.indexOf(e.target) + step + all.length) % all.length]; tab(b.id.slice(2)); catchUp(); b.focus();
 });
 // The decklist folds to one line once it is scored.
 function foldList(on) { $('intro').hidden = !!$('deck').value; $('edit').hidden = on; $('folded').hidden = !on; }
@@ -498,7 +501,7 @@ $('out').addEventListener('click', e => {
   if (same(work) === at) { rescore(); return suggest(); }
   // Mid-edit the suggestions stay put, apart from the card that is now kept.
   offered.cuts = offered.cuts.filter(c => !locked.has(c.name)); offered.landCuts = offered.landCuts.filter(c => !locked.has(c.name));
-  fillCuts('cuts', offered.cuts); fillCuts('landCuts', offered.landCuts); drawLocks(); paint();
+  fillCuts('cuts', offered.cuts); fillCuts('landCuts', offered.landCuts); drawLocks(); paint(); clearTimeout(pending); pending = setTimeout(rescore, 300);
 });
 (async () => {
   try {
