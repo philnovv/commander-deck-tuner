@@ -1,5 +1,5 @@
 // The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
-const LIFT_WEIGHT = 0.5, ADD_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
+const LIFT_WEIGHT = 0.5, NEED_WEIGHT = 0.5, STEPS = 400, ADD_LINE = 0.5, ROOM_LINE = 0.25, LAND_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, SHOW_TYPE = 10, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
 const KINDS = ['ramp', 'draw', 'interaction', 'instant', 'wipe', 'protection'], TYPES = ['Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'], COUNTS = [...KINDS, 'counterspell', ...TYPES], CURVE = 8;
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
 
@@ -71,9 +71,19 @@ class Pair {
   keep(f) { return f.map((v, i) => v + LIFT_WEIGHT * (v - this.p[i])); }
 }
 
+// The score of a nonland card: where its fit (v) falls among the cards of its type that real decks run, with the odds of
+// that moved by the need for the type. See model.py.
+function scored(v, scale, from, need) {
+  const at = i => scale[from + i]; let q;
+  if (v <= at(0)) q = 0; else if (v >= at(STEPS)) q = 1;
+  else { let lo = 0, hi = STEPS; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (at(mid) <= v) lo = mid; else hi = mid; } q = (lo + (v - at(lo)) / (at(hi) - at(lo))) / STEPS; }
+  q = Math.min(Math.max(q, .5 / STEPS), 1 - .5 / STEPS);
+  const odds = q / (1 - q) * (need / (1 - need)) ** NEED_WEIGHT; return odds / (1 + odds);
+}
+
 class Model {
   constructor(d) {
-    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array); this.ridge = decode(d.ridge, Float64Array);
+    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array); this.ridge = decode(d.ridge, Float64Array); this.scales = decode(d.scales, Float32Array);
     this.cards = {}; this.byFold = {};
     d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, instant, mv, group], i) => {
       this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, instant: !!instant, mv, group, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
@@ -132,12 +142,13 @@ class Deck {
     }
     return true;
   }
-  row(i) { const k = this.m.cards[this.names[i]]; return {...k, fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL && !k.land}; }
-  // See lists() in recommend.py: the keep score picks the cuts, and both lists are shown by fit.
-  lists(land) {
-    const n = land ? SHOW_LANDS : SHOW, all = this.names.map((_, i) => i).filter(i => this.m.cards[this.names[i]].land === land);
-    return {adds: all.filter(i => !this.x[i] && this.fit[i] >= ADD_LINE && this.allowed(this.names[i])).sort((a, b) => this.fit[b] - this.fit[a]).map(i => this.row(i)),
-      cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).sort((a, b) => this.fit[a] - this.fit[b]).map(i => ({...this.row(i), room: this.fit[i] >= ADD_LINE}))};
+  row(i) { const k = this.m.cards[this.names[i]]; return {...k, score: this.score[i], fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL && !k.land}; }
+  // See lists() in recommend.py: the keep score picks the cuts, and both lists are shown by score. type is one of TYPES, or left out.
+  lists(land, type) {
+    const all = this.names.map((_, i) => i).filter(i => { const c = this.m.cards[this.names[i]]; return c.land === land && (!type || c.group === type); });
+    const line = land ? LAND_LINE : ADD_LINE, room = land ? LAND_LINE : ROOM_LINE, n = land ? SHOW_LANDS : type ? SHOW_TYPE : SHOW, {score, fit} = this;
+    return {adds: all.filter(i => !this.x[i] && this.allowed(this.names[i])).sort((a, b) => score[b] - score[a] || fit[b] - fit[a]).filter((i, k) => score[i] >= line || type && k < SHOW_TYPE).map(i => this.row(i)),
+      cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).sort((a, b) => score[a] - score[b] || fit[a] - fit[b]).map(i => ({...this.row(i), room: score[i] >= room}))};
   }
   // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks by nonland cards, and the average of all decks in on.
   stats(on) {
@@ -154,19 +165,25 @@ class Deck {
     }
     // The middle half of the similar decks: what is usual for a deck like this one.
     const column = own.map((_, i) => near.map(d => d[1][i]).sort((a, b) => a - b)), last = near.length - 1;
-    return {yours: average(own), similar, average: overall, low: column.map(c => c[Math.floor(last / 4)]), high: column.map(c => c[Math.ceil(last * 3 / 4)]), closest: near.length};
+    return {yours: average(own), similar, average: overall, need: Object.fromEntries(TYPES.map(t => { const i = COUNTS.indexOf(t); return [t, (near.reduce((s, d) => s + (d[1][i] > own[i] ? 1 : d[1][i] === own[i] ? .5 : 0), 0) + 1) / (near.length + 2)]; })), low: column.map(c => c[Math.floor(last / 4)]), high: column.map(c => c[Math.ceil(last * 3 / 4)]), closest: near.length};
   }
   report() {
     // A model that has seen this very deck finds that everything fits, so leave it and its near-copies out.
     let ease = this.m.main; const twins = this.m.twins(this.x);
     for (const u of twins) if (ease.on[u]) ease = ease.without(u);
     this.p = ease.p; this.fit = ease.fit(this.x); this.keep = ease.keep(this.fit);   // keep picks the cuts
+    const stats = this.stats(ease.on), {cards: known, scales} = this.m, size = STEPS + 1; this.score = this.fit.slice();
+    this.names.forEach((n, i) => {   // lands go by their fit
+      const c = known[n]; if (c.land) return;
+      const t = TYPES.indexOf(c.group), row = t < 0 ? TYPES.length : t, need = t < 0 ? .5 : stats.need[c.group];
+      this.score[i] = scored(this.fit[i], scales, row * size, need); this.keep[i] = scored(this.keep[i], scales, (TYPES.length + 1 + row) * size, need);
+    });
     const s = this.lists(false), l = this.lists(true), q = this.q, cards = this.m.cards;
-    return {adds: s.adds, cuts: s.cuts, landAdds: l.adds, landCuts: l.cuts,
+    return {adds: s.adds, cuts: s.cuts, byType: Object.fromEntries(TYPES.map(t => [t, this.lists(false, t)])), landAdds: l.adds, landCuts: l.cuts,
       few: Object.keys(q).filter(n => cards[n].i < 0 && !cards[n].basic).sort(), unknown: this.unknown.map(u => u[0]),
       lands: Object.keys(q).reduce((t, n) => t + (cards[n].land ? q[n] : 0), 0),
       total: Object.values(q).reduce((t, n) => t + n, 0) + this.unknown.reduce((t, u) => t + u[1], 0),
-      gameChangers: this.gcs(), fastMana: this.gcs().filter(c => this.fast.has(c)), scoredOn: ease.N, leftOut: twins.length, stats: this.stats(ease.on)};
+      gameChangers: this.gcs(), fastMana: this.gcs().filter(c => this.fast.has(c)), scoredOn: ease.N, leftOut: twins.length, stats};
   }
 }
 if (typeof module !== 'undefined') module.exports = {Model, Deck, parseList};
