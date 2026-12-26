@@ -128,9 +128,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=5d0e378296"></script>
+<script src="engine.js?v=fe571caa4e"></script>
 <script>{
-const VERSION = '5d0e378296';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = 'fe571caa4e';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const SERVER = 'https://commander-deck-tuner.phil-novv.workers.dev';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
@@ -263,7 +263,7 @@ function show(r, deck) {
   const few = [r.few.length ? `Too few decks run these to say anything: ${r.few.join(', ')}.` : '', r.unknown.length ? `Not found, so check the spelling: ${r.unknown.join(', ')}.` : ''].filter(Boolean);
   last = {r, deck, size, notes, few}; $('md').hidden = true; drawStats(r.stats, d);
   $('fewbox').hidden = !few.length; $('few').textContent = few.join(' ');
-  $('limits').textContent = `The data is ${d.decks.toLocaleString()} public ${nameOf(d)} decks on EDHREC, saved ${day(d.saved[0])} to ${day(d.saved[1])}. ${d.scored < d.decks ? `Every list is scored on the ${d.scored.toLocaleString()} that run little of the precon, because there its cards were picked on purpose. ` : ''}The model knows what players run, not what wins. It doesn't check for two-card combos, which Bracket 3 bans, or for companion rules. Card types such as ramp and removal are the tags that Scryfall's community gives cards. They don't affect the lists.`;
+  $('limits').textContent = `The data is ${d.decks.toLocaleString()} public ${nameOf(d)} decks on EDHREC, saved ${day(d.saved[0])} to ${day(d.saved[1])}. ${d.scored < d.decks ? `Every list is scored on the ${d.scored.toLocaleString()} that run little of the precon, because there its cards were picked on purpose. ` : d.blank.some(b => b.length) ? 'Most of them started from a precon, so the precon cards they still hold are left out of the scoring. ' : ''}The model knows what players run, not what wins. It doesn't check for two-card combos, which Bracket 3 bans, or for companion rules. Card types such as ramp and removal are the tags that Scryfall's community gives cards. They don't affect the lists.`;
   $('out').hidden = $('bar').hidden = false; placePanel(); drawDeck();
 }
 // The suggestions stay put while cards are added and cut, until someone asks for new ones.
