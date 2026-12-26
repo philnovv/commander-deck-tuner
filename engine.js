@@ -1,4 +1,4 @@
-// The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
+// Scores a decklist, in the browser.
 const LIFT_WEIGHT = 0.5, ADD_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
 const KINDS = ['ramp', 'draw', 'interaction', 'instant', 'wipe', 'protection'], TYPES = ['Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'], COUNTS = [...KINDS, 'counterspell', ...TYPES], CURVE = 8;
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
@@ -25,20 +25,19 @@ function parseList(text) {
 
 function decode(b, T) { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new T(a.buffer); }
 
-// EASE over some of the decks. on[u] says whether deck u counts; diag is diag(P) for those decks.
-class Ease {
-  constructor(m, on, diag) {
-    this.m = m; this.on = on; this.diag = diag; this.N = 0; const p = this.p = new Float64Array(m.n);
+// Fits from some of the decks: on[u] says whether deck u counts.
+class Fits {
+  constructor(m, on, norm) {
+    this.m = m; this.on = on; this.norm = norm; this.N = 0; const p = this.p = new Float64Array(m.n);
     for (let u = 0; u < on.length; u++) if (on[u]) { this.N++; for (let k = m.start[u]; k < m.start[u + 1]; k++) p[m.items[k]]++; }
     for (let i = 0; i < m.n; i++) p[i] /= this.N;
   }
-  // P z, by conjugate gradients on (Z'Z + diag(ridge)) w = z, where Z holds the centred decks.
   solve(z0) {
-    const {m, on, p, N} = this, {n, start, items, ridge} = m, M = p.map((v, i) => N * v * (1 - v) + ridge[i]);
+    const {m, on, p, N} = this, {n, start, items, pad} = m, M = p.map((v, i) => N * v * (1 - v) + pad[i]);
     const w = new Float64Array(n), r = z0.slice(), z = r.map((v, i) => v / M[i]), q = z.slice(), Aq = new Float64Array(n);
     let rz = 0, r0 = 0; for (let i = 0; i < n; i++) { rz += r[i] * z[i]; r0 += r[i] * r[i]; }
     for (let it = 0; it < 500; it++) {
-      let pq = 0; for (let i = 0; i < n; i++) { pq += p[i] * q[i]; Aq[i] = ridge[i] * q[i]; }
+      let pq = 0; for (let i = 0; i < n; i++) { pq += p[i] * q[i]; Aq[i] = pad[i] * q[i]; }
       for (let u = 0; u < on.length; u++) if (on[u]) {
         let s = 0; for (let k = start[u]; k < start[u + 1]; k++) s += q[items[k]];
         for (let k = start[u]; k < start[u + 1]; k++) Aq[items[k]] += s;
@@ -51,27 +50,26 @@ class Ease {
     }
     return w;
   }
-  // The same model without deck u. Taking out one deck changes P by a rank-one term, so diag(P) updates exactly.
+  // The same without deck u.
   without(u) {
     const {m, p, N} = this, z = p.map(v => -v); for (let k = m.start[u]; k < m.start[u + 1]; k++) z[m.items[k]]++;
     const w = this.solve(z), c = N / (N - 1); let h = 0; for (let i = 0; i < m.n; i++) h += w[i] * z[i];
     const on = this.on.slice(); on[u] = 0;
-    return new Ease(m, on, this.diag.map((d, i) => d + c * w[i] * w[i] / (1 - c * h)));
+    return new Fits(m, on, this.norm.map((d, i) => d + c * w[i] * w[i] / (1 - c * h)));
   }
-  // The prediction p + (x - p) B, written with P: B is EASE's zero-diagonal weights over the share of cards not hidden in training.
-  fit(x) { const w = this.solve(x.map((v, i) => v - this.p[i])); return x.map((v, i) => this.p[i] + (v - this.p[i] - w[i] / this.diag[i]) / (1 - this.m.d.hidden)); }
+  fit(x) { const w = this.solve(x.map((v, i) => v - this.p[i])); return x.map((v, i) => this.p[i] + (v - this.p[i] - w[i] / this.norm[i]) / (1 - this.m.d.part)); }
   keep(f) { return f.map((v, i) => v + LIFT_WEIGHT * (v - this.p[i])); }
 }
 
 class Model {
   constructor(d) {
-    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array); this.ridge = decode(d.ridge, Float64Array);
+    this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array); this.pad = decode(d.pad, Float64Array);
     this.cards = {}; this.byFold = {};
     d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, instant, mv, group], i) => {
       this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, instant: !!instant, mv, group, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
     });
     for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], cost: '', mv: 0, group: 'Land', i: -1, basic: true}; this.byFold[fold(s)] = s; }
-    this.main = new Ease(this, new Uint8Array(d.scored).fill(1), decode(d.diag, Float64Array));
+    this.main = new Fits(this, new Uint8Array(d.scored).fill(1), decode(d.norm, Float64Array));
   }
   // Take in a card that no deck in the data runs, from Scryfall. It gets no fit, but it counts in the list and the curve.
   add(c) {
@@ -122,13 +120,13 @@ class Deck {
     return true;
   }
   row(i) { const k = this.m.cards[this.names[i]]; return {...k, fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL && !k.land}; }
-  // See lists() in recommend.py: the keep score picks the cuts, and both lists are shown by fit.
+  // The keep score picks the cuts, and both lists are shown by fit.
   lists(land) {
     const n = land ? SHOW_LANDS : SHOW, all = this.names.map((_, i) => i).filter(i => this.m.cards[this.names[i]].land === land);
     return {adds: all.filter(i => !this.x[i] && this.fit[i] >= ADD_LINE && this.allowed(this.names[i])).sort((a, b) => this.fit[b] - this.fit[a]).map(i => this.row(i)),
       cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).sort((a, b) => this.fit[a] - this.fit[b]).map(i => ({...this.row(i), room: this.fit[i] >= ADD_LINE}))};
   }
-  // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks, and the average of all decks in on.
+  // Counts for this deck, for the average of the CLOSEST most similar decks and for the average of all decks in on.
   stats(on) {
     const {start, items, stats, cards} = this.m, K = COUNTS.length, L = K + CURVE + 1, size = this.x.reduce((a, b) => a + b, 0), all = [], own = new Array(L).fill(0);
     const average = row => { const out = [...row]; out[L - 1] /= Math.max(out.slice(K, L - 1).reduce((a, b) => a + b, 0), 1); return out; };   // total mana value to average
@@ -146,16 +144,16 @@ class Deck {
     return {yours: average(own), similar, average: overall, low: column.map(c => c[Math.floor(last / 4)]), high: column.map(c => c[Math.ceil(last * 3 / 4)]), closest: near.length};
   }
   report() {
-    // A model that has seen this very deck finds that everything fits, so leave it and its near-copies out.
-    let ease = this.m.main; const twins = this.m.twins(this.x);
-    for (const u of twins) if (ease.on[u]) ease = ease.without(u);
-    this.p = ease.p; this.fit = ease.fit(this.x); this.keep = ease.keep(this.fit);   // keep picks the cuts
+    // Leave out this very deck and its near-copies.
+    let fits = this.m.main; const twins = this.m.twins(this.x);
+    for (const u of twins) if (fits.on[u]) fits = fits.without(u);
+    this.p = fits.p; this.fit = fits.fit(this.x); this.keep = fits.keep(this.fit);   // keep picks the cuts
     const s = this.lists(false), l = this.lists(true), q = this.q, cards = this.m.cards;
     return {adds: s.adds, cuts: s.cuts, landAdds: l.adds, landCuts: l.cuts,
       few: Object.keys(q).filter(n => cards[n].i < 0 && !cards[n].basic).sort(), unknown: this.unknown.map(u => u[0]),
       lands: Object.keys(q).reduce((t, n) => t + (cards[n].land ? q[n] : 0), 0),
       total: Object.values(q).reduce((t, n) => t + n, 0) + this.unknown.reduce((t, u) => t + u[1], 0),
-      gameChangers: this.gcs(), fastMana: this.gcs().filter(c => this.fast.has(c)), scoredOn: ease.N, leftOut: twins.length, stats: this.stats(ease.on)};
+      gameChangers: this.gcs(), fastMana: this.gcs().filter(c => this.fast.has(c)), scoredOn: fits.N, leftOut: twins.length, stats: this.stats(fits.on)};
   }
 }
 if (typeof module !== 'undefined') module.exports = {Model, Deck, parseList};

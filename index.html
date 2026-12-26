@@ -124,11 +124,11 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="cards"></div></dialog>
 </main>
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
-<footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
+<footer class="in">Unofficial Magic: The Gathering fan content. Not approved or endorsed by Wizards.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=b3f92c15b1"></script>
+<script src="engine.js?v=93bc558af0"></script>
 <script>{
-const VERSION = 'b3f92c15b1';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = '93bc558af0';   // new files get new addresses, so browsers can't mix old and new ones
 const SERVER = 'https://commander-deck-tuner.phil-novv.workers.dev';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
@@ -222,7 +222,6 @@ function show(r, deck) {
   if (size !== 100) notes.push(sizeNote);
   if (gc !== null && r.gameChangers.length > gc) notes.push(`That is over the limit of ${gc} Game Changers in Bracket ${BRACKET}: ${r.gameChangers.join(', ')}.`);
   if (r.fastMana.length && BRACKET < 4) notes.push(`Fast mana isn't allowed in Bracket ${BRACKET}: ${r.fastMana.join(', ')}.`);
-  if (r.leftOut) notes.push(`${r.leftOut === 1 ? 'One deck in the data is' : r.leftOut + ' decks in the data are'} nearly the same as this list, so ${r.leftOut === 1 ? 'it was' : 'they were'} left out of the scoring.`);
   $('lead').textContent = nameOf(d);
   if ($('art').dataset.of !== d.name) { $('art').dataset.of = d.name; $('art').innerHTML = d.art.map(([id]) => `<img src="${image(id, 'art')}" alt="" referrerpolicy="no-referrer">`).join(''); }
   $('colors').innerHTML = mana(colors(d.identity));
@@ -232,7 +231,7 @@ function show(r, deck) {
   const few = [r.few.length ? `Too few decks run these to say anything: ${r.few.join(', ')}.` : '', r.unknown.length ? `Not found, so check the spelling: ${r.unknown.join(', ')}.` : ''].filter(Boolean);
   last = {r, deck, size, notes, few}; $('md').hidden = true; drawStats(r.stats, d);
   $('fewbox').hidden = !few.length; $('few').textContent = few.join(' ');
-  $('limits').textContent = `The data is ${d.decks.toLocaleString()} public ${nameOf(d)} decks on EDHREC, saved ${day(d.saved[0])} to ${day(d.saved[1])}. ${d.scored < d.decks ? `Every list is scored on the ${d.scored.toLocaleString()} that run little of the precon, because there its cards were picked on purpose. ` : ''}The model knows what players run, not what wins. It doesn't check for two-card combos, which Bracket 3 bans, or for companion rules. Card types such as ramp and removal are the tags that Scryfall's community gives cards. They don't affect the lists.`;
+  $('limits').textContent = `The numbers show what players run, not what wins. The page doesn't check for two-card combos, which Bracket 3 bans, or for companion rules. Card types such as ramp and removal are the tags that Scryfall's community gives cards. They don't affect the lists.`;
   $('out').hidden = $('bar').hidden = false; placePanel(); drawDeck();
 }
 // The suggestions stay put while cards are added and cut, until someone asks for new ones.
@@ -384,7 +383,7 @@ function drawStats(s, d) {
 }
 const kindNote = 'Interaction stops one opposing card: removal and counterspells. Instant speed is the part you can use on someone else\'s turn. Protection keeps your own cards safe.';
 const typeNote = 'Usual is what the middle half of similar decks run, so low or high is worth a look, not a mistake.';
-const statsNote = (s, d) => `Similar is the average of the ${s.closest} decks that share the most cards with yours. Average is all ${last.r.scoredOn.toLocaleString()} ${nameOf(d)} decks used for scoring. Lands and the commander aren't counted. In the first chart, a card counts under everything it does. In the second, it counts once, and an artifact or enchantment creature is a creature.`;
+const statsNote = (s, d) => `Similar is the average of the ${s.closest} decks that share the most cards with yours. Average is ${last.r.scoredOn.toLocaleString()} ${nameOf(d)} decks. Lands and the commander aren't counted. In the first chart, a card counts under everything it does. In the second, it counts once, and an artifact or enchantment creature is a creature.`;
 
 // Tabs. The kept cards belong to the cuts, so they show only there.
 let shown = 'adds';
@@ -529,6 +528,6 @@ $('out').addEventListener('click', e => {
     // Earlier versions of the page kept one deck per commander. Bring back the last one used.
     if (text === null) text = ['draft', 'deck-' + read('commander'), 'deck', ...index.commanders.map(c => 'deck-' + c.name)].map(read).find(t => { const l = t && parseList(t); return l && detect(l.lead, l.cards); }) || '';
     $('deck').value = was = text; save('list', text); const old = read('base'); kept = text && old ? parseList(old).cards : null; await run(true);
-  } catch (e) { console.error(e); stop('The model did not load. Reload the page to try again.'); }
+  } catch (e) { console.error(e); stop('The card data did not load. Reload the page to try again.'); }
 })();
 }</script></body></html>
