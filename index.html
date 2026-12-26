@@ -116,7 +116,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div role="tabpanel" id="p-stats" aria-labelledby="t-stats"><p>Your deck next to the 100 decks most like it and the average deck.</p><h3>What your cards do</h3><p class="about" id="kindNote"></p><div class="chart" id="kinds"></div><h3>Card types</h3><p class="about" id="typeNote"></p><div class="chart" id="types"></div><h3>Mana curve</h3><div class="chart" id="curve"></div><p id="statsNote"></p></div>
 <section id="lockbox"><h3>Kept cards</h3><p>Never suggested as cuts. Tap one to undo.</p><div id="locks"></div></section>
 <section id="fewbox"><h3>Not judged</h3><p id="few"></p></section>
-<details id="about"><summary>About the numbers</summary><p>Every nonland card gets a score from 0 to 100. It starts with fit, which is roughly the share of similar decks that run the card. Players agree on creatures more than on instants, so fits can't be compared across card types. The score says how high the card's fit ranks among the cards of its type that real decks run: 50 is a typical one. Then it moves up if your deck has fewer cards of that type than similar decks, and down if it has more. Your lands don't affect it, because they partly reflect budget. Lands show their fit instead.</p><p>Tap a card to see its fit and the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits. Popular cards that decks like yours skip are picked as cuts a little sooner.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Leave the max price empty to see every card. It goes by the price shown on the card: Canadian when Face to Face has it in stock, otherwise US. It only hides adds and never changes a score. Cards without a price stay in the list.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
+<details id="about"><summary>About the numbers</summary><p>Every nonland card gets a score from 0 to 100. It starts with fit, which is roughly the share of similar decks that run the card. Players agree on creatures more than on instants, so fits can't be compared across card types. The score says how high the card's fit ranks among the cards of its type that real decks run: 50 is a typical one. Your lands don't affect it, because they partly reflect budget. Lands show their fit instead.</p><p>Tap a card to see its fit and the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits. Low and high on a card type say how your count compares with similar decks. They don't change the order.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Leave the max price empty to see every card. It goes by the price shown on the card: Canadian when Face to Face has it in stock, otherwise US. It only hides adds and never changes a score. Cards without a price stay in the list.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
 </div>
 <dialog id="panel" aria-label="Your deck"><div id="top"><h2><span id="size"></span> <small id="diff"></small></h2><button id="undo">Undo</button><button id="close" aria-label="Close">Done</button></div>
 <button id="fresh" hidden>Refresh suggestions</button>
@@ -128,9 +128,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=919f471a72"></script>
+<script src="engine.js?v=5d0e378296"></script>
 <script>{
-const VERSION = '919f471a72';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = '5d0e378296';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const SERVER = 'https://commander-deck-tuner.phil-novv.workers.dev';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
@@ -208,13 +208,13 @@ function capPrices() {
   const left = {};
   const lists = view();
   for (const k of ['adds', 'landAdds']) {
-    const all = lists[k], rows = k === 'adds' ? best(all) : all, n = rows.filter(over).length, box = $(k); left[k] = rows.length - (pricier ? 0 : n);
+    const all = lists[k], rows = best(all), n = rows.filter(over).length, box = $(k); left[k] = rows.length - (pricier ? 0 : n);
     if (box.children.length < rows.length) { box.insertAdjacentHTML('beforeend', rows.slice(box.children.length).map(c => item(c)).join('')); paint(); }
     if (all.length) [...box.children].forEach((li, i) => { li.hidden = i >= rows.length || over(all[i]) && !pricier; });
     const text = n ? `${n} pricier card${n === 1 ? '' : 's'} ${pricier ? 'shown' : 'hidden'}<button data-pricier="">${pricier ? 'Hide' : 'Show'}</button>` : '';
     if ($(k + 'Over').innerHTML !== text) $(k + 'Over').innerHTML = text;
   }
-  for (const [t, n] of [['adds', left.adds], ['cuts', lists.cuts.length], ['lands', left.landAdds + offered.landCuts.length]]) $('t-' + t).querySelector('span').textContent = n;
+  for (const [t, n] of [['adds', left.adds], ['cuts', lists.cuts.slice(0, SHOW).length], ['lands', left.landAdds + offered.landCuts.slice(0, SHOW).length]]) $('t-' + t).querySelector('span').textContent = n;
 }
 function setCap(t) { clearTimeout(typing); if (sum(t) !== cap) { cap = sum(t); pricier = false; save('cap', cap); capPrices(); loadPrices(); } else capPrices(); }
 document.addEventListener('input', e => { if (e.target.matches('[data-cap]')) { const t = e.target.value; clearTimeout(typing); typing = setTimeout(() => setCap(t), 400); } });   // after a pause, so that 25 doesn't pass through 2
@@ -271,7 +271,7 @@ let offered, at;   // the suggestions on the page, and the deck they are for
 let type = '';   // one of TYPES, to see only that type among the adds and the cuts
 const view = () => type ? {...offered, ...offered.byType[type]} : offered;
 function drawLists() {
-  const v = view(); fill('adds', best(v.adds)); fill('landAdds', v.landAdds); fillCuts('cuts', v.cuts); fillCuts('landCuts', v.landCuts);
+  const v = view(); fill('adds', best(v.adds)); fill('landAdds', best(v.landAdds)); fillCuts('cuts', v.cuts.slice(0, SHOW)); fillCuts('landCuts', v.landCuts.slice(0, SHOW));
   $('addsNote').textContent = `The best ${type ? LABELS[type].toLowerCase() : 'cards'} for your deck, best first. A score of 50 is typical for real decks.`;
   for (const box of document.querySelectorAll('[data-types]')) box.innerHTML = ['', ...TYPES].map(t => `<button data-type="${t}" aria-pressed="${t === type}">${t ? LABELS[t] : 'All'}${t && usual(offered.stats, t)[1] ? `<small>${usual(offered.stats, t)[1]}</small>` : ''}</button>`).join('');
   drawLocks(); paint(); capPrices();
@@ -280,10 +280,10 @@ function drawLists() {
 // Prices for what is listed. When some turn out to be over the limit, others take their place, so ask for those too.
 let loading = 0;
 async function loadPrices() {
-  const mine = ++loading, v = view(), asked = new Set(); let names = [...best(v.adds), ...v.cuts, ...v.landAdds, ...v.landCuts].map(c => c.name);
+  const mine = ++loading, v = view(), asked = new Set(); let names = [...best(v.adds), ...v.cuts.slice(0, SHOW), ...best(v.landAdds), ...v.landCuts.slice(0, SHOW)].map(c => c.name);
   while (names.length) {
     names.forEach(n => asked.add(n)); await Promise.all([getPrices(names), getOffers(names)]); if (mine !== loading) return;
-    const fresh = l => l.map(c => c.name).filter(n => !asked.has(n)); names = fresh(best(v.adds)).length ? fresh(v.adds.slice(0, best(v.adds).length + SHOW)) : [];
+    const fresh = l => l.map(c => c.name).filter(n => !asked.has(n)), more = l => fresh(best(l)).length ? fresh(l.slice(0, best(l).length + SHOW)) : []; names = [...more(v.adds), ...more(v.landAdds)];
     if (names.length) await new Promise(r => setTimeout(r, 600)); if (mine !== loading) return;   // Scryfall takes two requests a second
   }
 }
@@ -464,11 +464,11 @@ function markdown() {
   const {r, deck, size, notes, few} = last, d = model.d, name = d.commander.join(' and '), out = [];
   const list = rows => rows.length ? rows.map((c, i) => `${i + 1}. **${c.name}**: ${c.land ? '' : `score ${mark(c)}, `}fit ${pc(c.fit)}%, in ${pc(c.popularity)}% of decks${offer(c) ? offer(c).price ? `, ${cad(offer(c))} at Face to Face` : ', sold out at Face to Face' : ''}${price(c) ? `, ${price(c)} in the US` : ''}${tags(c) ? ` (${tags(c).replaceAll(' · ', ', ')})` : ''}`).join('\n') : 'None.';
   const part = (title, ...text) => out.push(`## ${title}`, ...text);
-  const capped = all => { const rows = all === r.adds ? best(all) : all; const n = pricier ? 0 : rows.filter(over).length; return [...(n ? [`${n} left out for costing more than $${cap}.`] : []), list(n ? rows.filter(c => !over(c)) : rows)]; };
-  const cuts = (title, rows) => { const weak = rows.filter(c => !c.room), room = rows.filter(c => c.room);
+  const capped = all => { const rows = best(all), n = pricier ? 0 : rows.filter(over).length; return [...(n ? [`${n} left out for costing more than $${cap}.`] : []), list(n ? rows.filter(c => !over(c)) : rows)]; };
+  const cuts = (title, all) => { const rows = all.slice(0, SHOW), weak = rows.filter(c => !c.room), room = rows.filter(c => c.room);
     part(title, `Lowest ${title === 'Cuts' ? 'score' : 'fit'} first.`, weak.length ? list(weak) : 'Nothing here is weak.'); if (room.length) out.push('### These fit your deck', 'Cut them only to make room for something better.', list(room)); };
   out.push(`# ${name}: deck tuning`, [`- ${size} cards`, `- ${r.lands} lands (most decks run ${d.landRange[0]} to ${d.landRange[1]})`, `- ${r.gameChangers.length} Game Changers${r.gameChangers.length ? ': ' + r.gameChangers.join(', ') : ''}`].join('\n'), ...notes,
-    `Nonland cards are ranked by score, from 0 to 100: how high a card's fit ranks among the cards of its type that real decks run (50 is typical), moved up if the deck has fewer cards of that type than similar decks and down if it has more. Fit is roughly the share of similar decks that run the card. The last percentage is the share of all ${r.scoredOn.toLocaleString()} decks used here. Prices are for the cheapest copy: in stock at Face to Face Games in Canadian dollars, and in the US from Scryfall.`);
+    `Nonland cards are ranked by score, from 0 to 100: how high a card's fit ranks among the cards of its type that real decks run (50 is typical). Fit is roughly the share of similar decks that run the card. The last percentage is the share of all ${r.scoredOn.toLocaleString()} decks used here. Prices are for the cheapest copy: in stock at Face to Face Games in Canadian dollars, and in the US from Scryfall.`);
   const {plus, minus} = changes(), moved = l => l.map(([c, n]) => `- ${n} ${c}`).join('\n');
   if (plus.length) part('Added so far', moved(plus)); if (minus.length) part('Cut so far', moved(minus));
   part('Adds', "The best cards that aren't in the deck, best first.", ...capped(r.adds)); cuts('Cuts', r.cuts);
