@@ -87,7 +87,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 .acts{display:flex;gap:6px}.lock,.act{padding:0 14px;font-size:14px}.list .act,.list .act:hover{background-color:var(--ink);color:var(--bg)}.list .done .act{background-color:var(--fill);color:var(--ink)}.list .done :is(.pic,.head){opacity:.45}.list .done .lock{display:none}.list :is(.lock,.act){border:solid transparent;border-width:5px 0;background-clip:padding-box;border-radius:12px/16px;margin-block:-5px}
 #locks{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}#lockbox{margin-top:30px}#lockbox>p,#few{margin-top:4px;color:var(--soft)}
 #fewbox{margin-top:30px}
-.chart{display:grid;gap:8px 56px;align-items:center;margin-top:8px}@container(min-width:700px){.chart{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.about{color:var(--soft);max-width:66ch}.chart th small{display:block;font-size:13px}.chart th small b{color:var(--ink)}.chart{display:grid;gap:8px 56px;align-items:center;margin-top:8px}@container(min-width:700px){.chart{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chart svg{display:block;width:100%;max-width:460px;margin:auto}.chart svg text{font:500 13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--soft)}.chart svg .n{font-weight:800;font-size:15px;fill:var(--ink)}
 .grid{fill:none;stroke:var(--line)}.avg{fill:none;stroke:var(--avg);stroke-width:2;stroke-dasharray:5 4}.near{fill:none;stroke:var(--near);stroke-width:2}.you{fill:var(--you);fill-opacity:.12;stroke:var(--you);stroke-width:2.5}.chart path{stroke-linejoin:round}.area{stroke:none}.open{fill:none}.chart circle{fill:var(--you);stroke:var(--bg);stroke-width:2}
 .chart table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.chart th,.chart td{padding:9px 0 9px 10px;text-align:end;border-bottom:1px solid var(--line);font-weight:400}.chart tr>:first-child{text-align:start;padding-left:0}.chart td:nth-child(2){font-weight:800}.chart thead th{font-size:14px;color:var(--soft);vertical-align:bottom}.chart thead svg{width:24px;height:10px;margin:0 0 2px auto}
@@ -111,7 +111,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div role="tabpanel" id="p-adds" aria-labelledby="t-adds"><p>Every card with a fit of 25% or more, best first.</p><ul class="list" id="adds"></ul></div>
 <div role="tabpanel" id="p-cuts" aria-labelledby="t-cuts"><p>Lowest fit first. Tap Keep on a card you'll never cut.</p><ul class="list" id="cuts"></ul></div>
 <div role="tabpanel" id="p-lands" aria-labelledby="t-lands"><h3>Lands to add</h3><ul class="list" id="landAdds"></ul><h3>Lands to cut</h3><ul class="list" id="landCuts"></ul></div>
-<div role="tabpanel" id="p-stats" aria-labelledby="t-stats"><p>Your deck next to the 100 decks most like it and the average deck.</p><h3>Card types</h3><div class="chart" id="kinds"></div><h3>Mana curve</h3><div class="chart" id="curve"></div><p id="statsNote"></p></div>
+<div role="tabpanel" id="p-stats" aria-labelledby="t-stats"><p>Your deck next to the 100 decks most like it and the average deck.</p><h3>What your cards do</h3><p class="about" id="kindNote"></p><div class="chart" id="kinds"></div><h3>Card types</h3><p class="about" id="typeNote"></p><div class="chart" id="types"></div><h3>Mana curve</h3><div class="chart" id="curve"></div><p id="statsNote"></p></div>
 <section id="lockbox"><h3>Kept cards</h3><p>Never suggested as cuts. Tap one to undo.</p><div id="locks"></div></section>
 <section id="fewbox"><h3>Not judged</h3><p id="few"></p></section>
 <details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits. Cuts are picked by fit, with popular cards that decks like yours skip counted lower, and then shown from the lowest fit.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
@@ -126,9 +126,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=d4e53351bb"></script>
+<script src="engine.js?v=b3f92c15b1"></script>
 <script>{
-const VERSION = 'd4e53351bb';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = 'b3f92c15b1';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const SERVER = 'https://commander-deck-tuner.phil-novv.workers.dev';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
@@ -351,30 +351,40 @@ $('copies').addEventListener('click', async e => {
 });
 
 // Deck stats: the kinds of card as a hexagon and the mana curve as lines, each with its numbers in a table.
-const LABELS = {creature: 'Creatures', ramp: 'Ramp', draw: 'Card draw', removal: 'Removal', wipe: 'Board wipes', protection: 'Protection'}, STEPS = Array.from({length: CURVE}, (_, i) => i < CURVE - 1 ? `${i}` : `${i}+`);
+const LABELS = {ramp: 'Ramp', draw: 'Card draw', interaction: 'Interaction', instant: 'Instant speed', wipe: 'Board wipes', protection: 'Protection', Creature: 'Creatures', Instant: 'Instants', Sorcery: 'Sorceries', Enchantment: 'Enchantments', Artifact: 'Artifacts'};
+const STEPS = Array.from({length: CURVE}, (_, i) => i < CURVE - 1 ? `${i}` : `${i}+`);
 const LINES = [['average', 'avg', 'Average'], ['similar', 'near', 'Similar'], ['yours', 'you', 'Yours']];   // drawn in this order, yours on top
-// Table rows: a label, then yours, similar and average.
-const kindRows = s => KINDS.map((k, i) => [LABELS[k], s.yours[i], s.similar[i].toFixed(1), s.average[i].toFixed(1)]);
-const curveRows = s => [...STEPS.map((t, i) => [t, i + KINDS.length]).map(([t, i]) => [t, s.yours[i], s.similar[i].toFixed(1), s.average[i].toFixed(1)]), ['Average mana value', ...['yours', 'similar', 'average'].map(k => s[k].at(-1).toFixed(2))]];
-const table = (head, rows) => `<table><thead><tr><th scope="col">${head}</th>${[...LINES].reverse().map(([, c, name]) => `<th scope="col"><svg viewBox="0 0 24 10" aria-hidden="true"><path class="${c}" d="M0 5H24"/></svg>${name}</th>`).join('')}</tr></thead><tbody>${rows.map(([t, ...v]) => `<tr><th scope="row">${t}</th>${v.map(n => `<td>${n}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+// Table rows: a label, then yours, similar and average, and maybe a note.
+const cells = (s, i) => [s.yours[i], s.similar[i].toFixed(1), s.average[i].toFixed(1)];
+const rowOf = (s, k, label) => [label || LABELS[k], ...cells(s, COUNTS.indexOf(k))];
+const kindRows = s => [rowOf(s, 'ramp'), rowOf(s, 'draw'), rowOf(s, 'interaction'), rowOf(s, 'instant', 'At instant speed'), rowOf(s, 'counterspell', 'Counterspells'), rowOf(s, 'wipe'), rowOf(s, 'protection')];
+// What most similar decks run, and whether this deck is outside it.
+function usual(s, k) { const i = COUNTS.indexOf(k), [n, a, b] = [s.yours[i], s.low[i], s.high[i]]; return [`usually ${a === b ? a : `${a} to ${b}`}`, n < a ? 'low' : n > b ? 'high' : '']; }
+const typeRows = s => TYPES.map(k => [...rowOf(s, k), usual(s, k)]);
+const curveRows = s => [...STEPS.map((t, i) => [t, ...cells(s, i + COUNTS.length)]), ['Average mana value', ...['yours', 'similar', 'average'].map(k => s[k].at(-1).toFixed(2))]];
+const table = (head, rows) => `<table><thead><tr><th scope="col">${head}</th>${[...LINES].reverse().map(([, c, name]) => `<th scope="col"><svg viewBox="0 0 24 10" aria-hidden="true"><path class="${c}" d="M0 5H24"/></svg>${name}</th>`).join('')}</tr></thead><tbody>${rows.map(([t, a, b, c, note]) => `<tr><th scope="row">${t}${note ? `<small>${note[0]}${note[1] ? ` · <b>${note[1]}</b>` : ''}</small>` : ''}</th><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table>`;
 const dots = at => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join('');
-function hexagon(s, d) {
-  const R = 112, top = d.statsTop.map((t, i) => Math.max(t, s.yours[i], 1));   // a corner is a high count for this commander
-  const at = (i, r) => { const a = i * Math.PI / 3; return [180 + r * Math.sin(a), 160 - r * Math.cos(a)]; };
-  const path = rs => 'M' + rs.map((r, i) => at(i, r).map(v => v.toFixed(1)).join(' ')).join('L') + 'Z', on = v => top.map((t, i) => R * v[i] / t);
-  const label = (k, i) => { const [x, y] = at(i, R + 16), side = i % 3 ? i < 3 ? 'start' : 'end' : 'middle', y0 = i === 0 ? y - 18 : i === 3 ? y + 6 : y - 4; return `<text x="${x}" y="${y0}" text-anchor="${side}">${LABELS[k]}<tspan class="n" x="${x}" dy="17">${s.yours[i]}</tspan></text>`; };
-  return `<svg viewBox="-14 0 388 325" role="img" aria-label="Hexagon chart of the card types in your deck, similar decks and the average deck. The table has the numbers.">${[1, 2, 3, 4].map(n => `<path class="grid" d="${path(KINDS.map(() => R * n / 4))}"/>`).join('')}${KINDS.map((_, i) => `<path class="grid" d="M180 160L${at(i, R).join(' ')}"/>`).join('')}${LINES.map(([k, c]) => `<path class="${c}" d="${path(on(s[k]))}"/>`).join('')}${dots(on(s.yours).map((r, i) => at(i, r)))}${KINDS.map(label).join('')}</svg>`;
+// One corner for each of keys, clockwise from the top. The end of a corner is a high count for this commander.
+function radar(s, d, keys, what) {
+  const R = 112, n = keys.length, at = keys.map(k => COUNTS.indexOf(k)), top = at.map(i => Math.max(d.statsTop[i], s.yours[i], 1));
+  const point = (i, r) => { const a = i * 2 * Math.PI / n; return [180 + r * Math.sin(a), 160 - r * Math.cos(a)]; };
+  const path = rs => 'M' + rs.map((r, i) => point(i, r).map(v => v.toFixed(1)).join(' ')).join('L') + 'Z', on = v => at.map((k, i) => R * v[k] / top[i]);
+  const label = (k, i) => { const [x, y] = point(i, R + 16), side = i % (n / 2) ? i < n / 2 ? 'start' : 'end' : 'middle', y0 = i === 0 ? y - 18 : i === n / 2 ? y + 6 : y - 4; return `<text x="${x}" y="${y0}" text-anchor="${side}">${LABELS[k]}<tspan class="n" x="${x}" dy="17">${s.yours[at[i]]}</tspan></text>`; };
+  return `<svg viewBox="-14 0 388 325" role="img" aria-label="Chart of ${what} in your deck, similar decks and the average deck. The table has the numbers.">${[1, 2, 3, 4].map(q => `<path class="grid" d="${path(keys.map(() => R * q / 4))}"/>`).join('')}${keys.map((_, i) => `<path class="grid" d="M180 160L${point(i, R).join(' ')}"/>`).join('')}${LINES.map(([k, c]) => `<path class="${c}" d="${path(on(s[k]))}"/>`).join('')}${dots(on(s.yours).map((r, i) => point(i, r)))}${keys.map(label).join('')}</svg>`;
 }
 function curve(s) {
-  const K = KINDS.length, part = k => s[k].slice(K, K + CURVE), high = Math.max(...LINES.flatMap(([k]) => part(k))), gap = high > 20 ? 10 : 5, top = Math.max(gap, Math.ceil(high / gap) * gap);
+  const K = COUNTS.length, part = k => s[k].slice(K, K + CURVE), high = Math.max(...LINES.flatMap(([k]) => part(k))), gap = high > 20 ? 10 : 5, top = Math.max(gap, Math.ceil(high / gap) * gap);
   const x = i => 34 + i * 44, y = v => 215 - 195 * v / top, line = k => part(k).map((v, i) => `${x(i)} ${y(v).toFixed(1)}`).join('L');
   return `<svg viewBox="0 0 360 262" role="img" aria-label="Mana curve of your deck, similar decks and the average deck. The table has the numbers.">${Array.from({length: top / gap + 1}, (_, i) => i * gap).map(v => `<path class="grid" d="M34 ${y(v)}H350"/><text x="22" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}${STEPS.map((t, i) => `<text x="${x(i)}" y="236" text-anchor="middle">${t}</text>`).join('')}<text x="188" y="257" text-anchor="middle">Mana value</text><path class="you area" d="M${x(0)} ${y(0)}L${line('yours')}L${x(CURVE - 1)} ${y(0)}Z"/>${LINES.map(([k, c]) => `<path class="${c} open" d="M${line(k)}"/>`).join('')}${dots(part('yours').map((v, i) => [x(i), y(v)]))}</svg>`;
 }
 function drawStats(s, d) {
-  $('kinds').innerHTML = hexagon(s, d) + table('', kindRows(s)); $('curve').innerHTML = curve(s) + table('Mana value', curveRows(s));
-  $('statsNote').textContent = statsNote(s, d) + ' Each corner of the hexagon is a count that only about 1 in 20 of these decks goes above, or your own count if that is higher.';
+  $('kinds').innerHTML = radar(s, d, KINDS, 'what the cards do') + table('', kindRows(s)); $('types').innerHTML = radar(s, d, TYPES, 'card types') + table('', typeRows(s)); $('curve').innerHTML = curve(s) + table('Mana value', curveRows(s));
+  $('kindNote').textContent = kindNote; $('typeNote').textContent = typeNote;
+  $('statsNote').textContent = statsNote(s, d) + ' Each corner of a chart is a count that only about 1 in 20 of these decks goes above, or your own count if that is higher.';
 }
-const statsNote = (s, d) => `Similar is the average of the ${s.closest} decks that share the most cards with yours. Average is all ${last.r.scoredOn.toLocaleString()} ${d.commander.join(' and ')} decks used for scoring. Lands and the commander aren't counted. A card counts under every type it fits, and protection includes counterspells.`;
+const kindNote = 'Interaction stops one opposing card: removal and counterspells. Instant speed is the part you can use on someone else\'s turn. Protection keeps your own cards safe.';
+const typeNote = 'Usual is what the middle half of similar decks run, so low or high is worth a look, not a mistake.';
+const statsNote = (s, d) => `Similar is the average of the ${s.closest} decks that share the most cards with yours. Average is all ${last.r.scoredOn.toLocaleString()} ${nameOf(d)} decks used for scoring. Lands and the commander aren't counted. In the first chart, a card counts under everything it does. In the second, it counts once, and an artifact or enchantment creature is a creature.`;
 
 // Tabs. The kept cards belong to the cuts, so they show only there.
 let shown = 'adds';
@@ -410,7 +420,7 @@ function markdown() {
   part('Adds', "Every card with a fit of 25% or more that isn't in the deck, best first.", list(r.adds)); cuts('Cuts', r.cuts);
   part('Land adds', list(r.landAdds)); cuts('Land cuts', r.landCuts);
   const grid = (head, rows) => [`| ${head} | Yours | Similar | Average |`, '|---|---|---|---|', ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n');
-  part('Deck stats', statsNote(r.stats, d), '### Card types', grid('Cards', kindRows(r.stats)), '### Mana curve', grid('Mana value', curveRows(r.stats)));
+  part('Deck stats', statsNote(r.stats, d), '### What the cards do', kindNote, grid('Cards', kindRows(r.stats)), '### Card types', typeNote, grid('Type', typeRows(r.stats).map(([t, a, b, c, note]) => [`${t} (${note.filter(Boolean).join(', ')})`, a, b, c])), '### Mana curve', grid('Mana value', curveRows(r.stats)));
   if (locked.size) part('Kept cards', 'Never suggested as cuts.', [...locked].map(c => `- ${c}`).join('\n'));
   if (few.length) part('Not judged', ...few);
   part('Decklist', ['```', ...d.commander.map(c => `1 ${c}`), '', ...Object.entries(deck.q).map(([c, n]) => `${n} ${c}`), ...deck.unknown.map(([c, n]) => `${n} ${c}`), '```'].join('\n'));

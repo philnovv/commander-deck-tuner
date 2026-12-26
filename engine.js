@@ -1,6 +1,6 @@
 // The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
 const LIFT_WEIGHT = 0.5, ADD_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
-const KINDS = ['creature', 'ramp', 'draw', 'removal', 'wipe', 'protection'], CURVE = 8;
+const KINDS = ['ramp', 'draw', 'interaction', 'instant', 'wipe', 'protection'], TYPES = ['Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'], COUNTS = [...KINDS, 'counterspell', ...TYPES], CURVE = 8;
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
 
 const key = n => n.split(/ \/{1,2} /)[0].trim();
@@ -67,8 +67,8 @@ class Model {
   constructor(d) {
     this.d = d; this.n = d.judged; this.start = decode(d.start, Uint32Array); this.items = decode(d.items, Uint16Array); this.stats = decode(d.stats, Uint16Array); this.ridge = decode(d.ridge, Float64Array);
     this.cards = {}; this.byFold = {};
-    d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, creature, mv, group], i) => {
-      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, creature: !!creature, mv, group, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
+    d.rows.forEach(([name, ci, land, gc, legal, roles, pic, cost, instant, mv, group], i) => {
+      this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, instant: !!instant, mv, group, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
     });
     for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], cost: '', mv: 0, group: 'Land', i: -1, basic: true}; this.byFold[fold(s)] = s; }
     this.main = new Ease(this, new Uint8Array(d.scored).fill(1), decode(d.diag, Float64Array));
@@ -77,7 +77,7 @@ class Model {
   add(c) {
     const name = key(c.name), face = (c.card_faces || [c])[0], front = (c.type_line || '').split(' // ')[0];
     if (!this.cards[name]) this.cards[name] = {name, ci: c.color_identity.join(''), land: front.includes('Land'), gc: !!c.game_changer, legal: c.legalities.commander === 'legal', roles: ['other'],
-      pic: [c.id, c.image_uris ? 1 : (c.card_faces || [c]).length], cost: c.mana_cost || face.mana_cost || '', creature: (c.type_line || '').includes('Creature'), mv: Math.floor(c.cmc), i: -1,
+      pic: [c.id, c.image_uris ? 1 : (c.card_faces || [c]).length], cost: c.mana_cost || face.mana_cost || '', instant: false, mv: Math.floor(c.cmc), i: -1,
       group: ['Land', 'Creature', 'Planeswalker', 'Battle', 'Instant', 'Sorcery', 'Artifact', 'Enchantment'].find(t => front.includes(t)) || 'Other'};
     this.byFold[fold(name)] ??= name; return name;
   }
@@ -130,17 +130,20 @@ class Deck {
   }
   // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks, and the average of all decks in on.
   stats(on) {
-    const {start, items, stats, cards} = this.m, K = KINDS.length, L = K + CURVE + 1, size = this.x.reduce((a, b) => a + b, 0), all = [], own = new Array(L).fill(0);
+    const {start, items, stats, cards} = this.m, K = COUNTS.length, L = K + CURVE + 1, size = this.x.reduce((a, b) => a + b, 0), all = [], own = new Array(L).fill(0);
     const average = row => { const out = [...row]; out[L - 1] /= Math.max(out.slice(K, L - 1).reduce((a, b) => a + b, 0), 1); return out; };   // total mana value to average
     for (let u = 0; u < on.length; u++) if (on[u]) { let both = 0; for (let k = start[u]; k < start[u + 1]; k++) both += this.x[items[k]]; all.push([both / Math.max(start[u + 1] - start[u] + size - both, 1), average(stats.subarray(u * L, u * L + L))]); }
     const near = [...all].sort((a, b) => b[0] - a[0]).slice(0, CLOSEST), mean = decks => own.map((_, i) => decks.reduce((t, d) => t + d[1][i], 0) / decks.length);
     const similar = mean(near), overall = mean(all);
     for (const [c, n] of Object.entries(this.q)) {
       const k = cards[c]; if (k.land) continue;
-      KINDS.forEach((r, i) => { if (r === 'creature' ? k.creature : k.roles.includes(r)) own[i] += n; });
+      const stops = k.roles.includes('removal') || k.roles.includes('counterspell'), has = [...k.roles, k.group, stops ? 'interaction' : '', stops && k.instant ? 'instant' : ''];
+      COUNTS.forEach((r, i) => { if (has.includes(r)) own[i] += n; });
       own[K + Math.min(k.mv, CURVE - 1)] += n; own[L - 1] += n * k.mv;
     }
-    return {yours: average(own), similar, average: overall, closest: near.length};
+    // The middle half of the similar decks: what is usual for a deck like this one.
+    const column = own.map((_, i) => near.map(d => d[1][i]).sort((a, b) => a - b)), last = near.length - 1;
+    return {yours: average(own), similar, average: overall, low: column.map(c => c[Math.floor(last / 4)]), high: column.map(c => c[Math.ceil(last * 3 / 4)]), closest: near.length};
   }
   report() {
     // A model that has seen this very deck finds that everything fits, so leave it and its near-copies out.
