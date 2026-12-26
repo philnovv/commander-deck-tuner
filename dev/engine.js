@@ -25,25 +25,28 @@ function parseList(text) {
 
 function decode(b, T) { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new T(a.buffer); }
 
-// EASE over some of the decks. m holds their cards; on[u] says whether deck u counts; diag is diag(P) for those decks.
+// EASE over some of the decks: see model.py. m holds their cards; on[u] says whether deck u counts; diag is diag(P) for
+// those decks. group[u] is the deck's group, and blank[g] flags the cards left blank in group g, which items leaves out.
 class Ease {
   constructor(m, on, diag) {
-    this.m = m; this.on = on; this.diag = diag; this.N = 0; const p = this.p = new Float64Array(m.n);
-    for (let u = 0; u < on.length; u++) if (on[u]) { this.N++; for (let k = m.start[u]; k < m.start[u + 1]; k++) p[m.items[k]]++; }
-    for (let i = 0; i < m.n; i++) p[i] /= this.N;
+    this.m = m; this.on = on; this.diag = diag; this.N = 0; const {n, blank} = m, size = this.size = blank.map(() => 0), mean = this.mean = blank.map(() => new Float64Array(n)), p = this.p = new Float64Array(n), count = new Float64Array(n);
+    for (let u = 0; u < on.length; u++) if (on[u]) { const g = m.group[u]; this.N++; size[g]++; for (let k = m.start[u]; k < m.start[u + 1]; k++) mean[g][m.items[k]]++; }
+    for (let i = 0; i < n; i++) { blank.forEach((b, g) => { p[i] += mean[g][i]; if (!b[i]) count[i] += size[g]; if (size[g]) mean[g][i] /= size[g]; }); count[i] = Math.max(count[i], 1); p[i] /= count[i]; }
   }
-  // P z, by conjugate gradients on (Z'Z + diag(ridge)) w = z, where Z holds the centred decks.
+  // P z, by conjugate gradients on (Z'Z + diag(ridge)) w = z, where Z holds the decks minus the average of their group.
   solve(z0) {
-    const {m, on, p, N} = this, {n, start, items, ridge} = m, M = p.map((v, i) => N * v * (1 - v) + ridge[i]);
+    const {m, on, size, mean} = this, {n, start, items, group, ridge} = m, M = ridge.map((v, i) => mean.reduce((t, a, g) => t + size[g] * a[i] * (1 - a[i]), v));
     const w = new Float64Array(n), r = z0.slice(), z = r.map((v, i) => v / M[i]), q = z.slice(), Aq = new Float64Array(n);
     let rz = 0, r0 = 0; for (let i = 0; i < n; i++) { rz += r[i] * z[i]; r0 += r[i] * r[i]; }
     for (let it = 0; it < 500; it++) {
-      let pq = 0; for (let i = 0; i < n; i++) { pq += p[i] * q[i]; Aq[i] = ridge[i] * q[i]; }
+      const mq = mean.map(a => { let s = 0; for (let i = 0; i < n; i++) s += a[i] * q[i]; return s; });
+      for (let i = 0; i < n; i++) Aq[i] = ridge[i] * q[i];
       for (let u = 0; u < on.length; u++) if (on[u]) {
-        let s = 0; for (let k = start[u]; k < start[u + 1]; k++) s += q[items[k]];
+        let s = -mq[group[u]]; for (let k = start[u]; k < start[u + 1]; k++) s += q[items[k]];
         for (let k = start[u]; k < start[u + 1]; k++) Aq[items[k]] += s;
       }
-      let qA = 0; for (let i = 0; i < n; i++) { Aq[i] -= N * p[i] * pq; qA += q[i] * Aq[i]; }
+      // Each deck's share of its group's average adds up to nothing, because the centred products of a group sum to 0.
+      let qA = 0; for (let i = 0; i < n; i++) qA += q[i] * Aq[i];
       const a = rz / qA; let rr = 0, rz2 = 0;
       for (let i = 0; i < n; i++) { w[i] += a * q[i]; r[i] -= a * Aq[i]; rr += r[i] * r[i]; z[i] = r[i] / M[i]; rz2 += r[i] * z[i]; }
       if (rr < 1e-16 * r0) break;
@@ -53,9 +56,9 @@ class Ease {
   }
   // The same model without deck u. Taking out one deck changes P by a rank-one term, so diag(P) updates exactly.
   without(u) {
-    const {m, p, N} = this, z = p.map(v => -v); for (let k = m.start[u]; k < m.start[u + 1]; k++) z[m.items[k]]++;
-    const w = this.solve(z), c = N / (N - 1); let h = 0; for (let i = 0; i < m.n; i++) h += w[i] * z[i];
-    const on = this.on.slice(); on[u] = 0;
+    const {m, size, mean} = this, g = m.group[u], on = this.on.slice(); on[u] = 0; if (size[g] < 2) return new Ease(m, on, this.diag);
+    const z = mean[g].map(v => -v); for (let k = m.start[u]; k < m.start[u + 1]; k++) z[m.items[k]]++;
+    const w = this.solve(z), c = size[g] / (size[g] - 1); let h = 0; for (let i = 0; i < m.n; i++) h += w[i] * z[i];
     return new Ease(m, on, this.diag.map((d, i) => d + c * w[i] * w[i] / (1 - c * h)));
   }
   // The prediction p + (x - p) B, written with P: B is EASE's zero-diagonal weights over the share of cards not hidden in training.
@@ -86,9 +89,15 @@ class Model {
     });
     for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], cost: '', mv: 0, group: 'Land', i: -1, basic: true}; this.byFold[fold(s)] = s; }
     const land = d.rows.slice(0, this.n).map(r => !!r[2]), all = new Uint8Array(d.scored).fill(1), diag = decode(d.diag, Float64Array), {n, start, items, ridge} = this, {hidden} = d;
-    const from = new Uint32Array(start.length), spells = new Uint16Array(items.length); let k = 0;   // the same decks with their lands taken out
-    for (let u = 0; u < d.scored; u++) { for (let j = start[u]; j < start[u + 1]; j++) if (!land[items[j]]) spells[k++] = items[j]; from[u + 1] = k; }
-    this.main = new Pair(new Ease({n, start, items, ridge, hidden}, all, diag), new Ease({n, start: from, items: spells, ridge, hidden}, all, diag), land);
+    const group = decode(d.group, Uint8Array), blank = d.blank.map(b => { const a = new Uint8Array(n); for (const i of b) a[i] = 1; return a; }), kept = {n, group, blank, ridge, hidden};
+    const only = keep => {   // the same decks with only some of their cards
+      const from = new Uint32Array(start.length), some = new Uint16Array(items.length); let k = 0;
+      for (let u = 0; u < d.scored; u++) { for (let j = start[u]; j < start[u + 1]; j++) if (keep(items[j], u)) some[k++] = items[j]; from[u + 1] = k; }
+      return {start: from, items: some};
+    };
+    const seen = (i, u) => !blank[group[u]][i];
+    this.spells = only(i => !land[i]);
+    this.main = new Pair(new Ease({...kept, ...only(seen)}, all, diag), new Ease({...kept, ...only((i, u) => !land[i] && seen(i, u))}, all, diag), land);
   }
   // Take in a card that no deck in the data runs, from Scryfall. It gets no fit, but it counts in the list and the curve.
   add(c) {
@@ -149,7 +158,7 @@ class Deck {
   }
   // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks by nonland cards, and the average of all decks in on.
   stats(on) {
-    const {stats, cards} = this.m, {start, items} = this.m.main.spells.m, K = COUNTS.length, L = K + CURVE + 1, size = this.x.reduce((t, v, i) => t + (this.m.main.land[i] ? 0 : v), 0), all = [], own = new Array(L).fill(0);
+    const {stats, cards} = this.m, {start, items} = this.m.spells, K = COUNTS.length, L = K + CURVE + 1, size = this.x.reduce((t, v, i) => t + (this.m.main.land[i] ? 0 : v), 0), all = [], own = new Array(L).fill(0);
     const average = row => { const out = [...row]; out[L - 1] /= Math.max(out.slice(K, L - 1).reduce((a, b) => a + b, 0), 1); return out; };   // total mana value to average
     for (let u = 0; u < on.length; u++) if (on[u]) { let both = 0; for (let k = start[u]; k < start[u + 1]; k++) both += this.x[items[k]]; all.push([both / Math.max(start[u + 1] - start[u] + size - both, 1), average(stats.subarray(u * L, u * L + L))]); }
     const near = [...all].sort((a, b) => b[0] - a[0]).slice(0, CLOSEST), mean = decks => own.map((_, i) => decks.reduce((t, d) => t + d[1][i], 0) / decks.length);
