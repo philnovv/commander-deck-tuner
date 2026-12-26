@@ -139,9 +139,9 @@ class Deck {
     return {adds: all.filter(i => !this.x[i] && this.fit[i] >= ADD_LINE && this.allowed(this.names[i])).sort((a, b) => this.fit[b] - this.fit[a]).map(i => this.row(i)),
       cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).sort((a, b) => this.fit[a] - this.fit[b]).map(i => ({...this.row(i), room: this.fit[i] >= ADD_LINE}))};
   }
-  // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks, and the average of all decks in on.
+  // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks by nonland cards, and the average of all decks in on.
   stats(on) {
-    const {start, items, stats, cards} = this.m, K = COUNTS.length, L = K + CURVE + 1, size = this.x.reduce((a, b) => a + b, 0), all = [], own = new Array(L).fill(0);
+    const {stats, cards} = this.m, {start, items} = this.m.main.spells.m, K = COUNTS.length, L = K + CURVE + 1, size = this.x.reduce((t, v, i) => t + (this.m.main.land[i] ? 0 : v), 0), all = [], own = new Array(L).fill(0);
     const average = row => { const out = [...row]; out[L - 1] /= Math.max(out.slice(K, L - 1).reduce((a, b) => a + b, 0), 1); return out; };   // total mana value to average
     for (let u = 0; u < on.length; u++) if (on[u]) { let both = 0; for (let k = start[u]; k < start[u + 1]; k++) both += this.x[items[k]]; all.push([both / Math.max(start[u + 1] - start[u] + size - both, 1), average(stats.subarray(u * L, u * L + L))]); }
     const near = [...all].sort((a, b) => b[0] - a[0]).slice(0, CLOSEST), mean = decks => own.map((_, i) => decks.reduce((t, d) => t + d[1][i], 0) / decks.length);
