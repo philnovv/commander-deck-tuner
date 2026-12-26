@@ -25,7 +25,7 @@ function parseList(text) {
 
 function decode(b, T) { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new T(a.buffer); }
 
-// EASE over some of the decks. on[u] says whether deck u counts; diag is diag(P) for those decks.
+// EASE over some of the decks. m holds their cards; on[u] says whether deck u counts; diag is diag(P) for those decks.
 class Ease {
   constructor(m, on, diag) {
     this.m = m; this.on = on; this.diag = diag; this.N = 0; const p = this.p = new Float64Array(m.n);
@@ -59,7 +59,15 @@ class Ease {
     return new Ease(m, on, this.diag.map((d, i) => d + c * w[i] * w[i] / (1 - c * h)));
   }
   // The prediction p + (x - p) B, written with P: B is EASE's zero-diagonal weights over the share of cards not hidden in training.
-  fit(x) { const w = this.solve(x.map((v, i) => v - this.p[i])); return x.map((v, i) => this.p[i] + (v - this.p[i] - w[i] / this.diag[i]) / (1 - this.m.d.hidden)); }
+  fit(x) { const w = this.solve(x.map((v, i) => v - this.p[i])); return x.map((v, i) => this.p[i] + (v - this.p[i] - w[i] / this.diag[i]) / (1 - this.m.hidden)); }
+}
+
+// Nonland cards are scored without looking at the lands, which hint at what a deck cost: see weights() in model.py.
+// Lands are scored from the whole deck. So there are two models, and each card's fit comes from its own.
+class Pair {
+  constructor(whole, spells, land) { this.whole = whole; this.spells = spells; this.land = land; this.on = whole.on; this.p = whole.p; this.N = whole.N; }
+  without(u) { return new Pair(this.whole.without(u), this.spells.without(u), this.land); }
+  fit(x) { const a = this.whole.fit(x), b = this.spells.fit(x.map((v, i) => this.land[i] ? 0 : v)); return a.map((v, i) => this.land[i] ? v : b[i]); }
   keep(f) { return f.map((v, i) => v + LIFT_WEIGHT * (v - this.p[i])); }
 }
 
@@ -71,7 +79,10 @@ class Model {
       this.cards[name] = {name, ci, land: !!land, gc: !!gc, legal: !!legal, roles: roles.split(' '), pic, cost, instant: !!instant, mv, group, i: i < this.n ? i : -1}; this.byFold[fold(name)] = name;
     });
     for (const b of BASICS) for (const s of [b, 'Snow-Covered ' + b]) { this.cards[s] = {name: s, ci: '', land: true, gc: false, legal: true, roles: ['land'], cost: '', mv: 0, group: 'Land', i: -1, basic: true}; this.byFold[fold(s)] = s; }
-    this.main = new Ease(this, new Uint8Array(d.scored).fill(1), decode(d.diag, Float64Array));
+    const land = d.rows.slice(0, this.n).map(r => !!r[2]), all = new Uint8Array(d.scored).fill(1), diag = decode(d.diag, Float64Array), {n, start, items, ridge} = this, {hidden} = d;
+    const from = new Uint32Array(start.length), spells = new Uint16Array(items.length); let k = 0;   // the same decks with their lands taken out
+    for (let u = 0; u < d.scored; u++) { for (let j = start[u]; j < start[u + 1]; j++) if (!land[items[j]]) spells[k++] = items[j]; from[u + 1] = k; }
+    this.main = new Pair(new Ease({n, start, items, ridge, hidden}, all, diag), new Ease({n, start: from, items: spells, ridge, hidden}, all, diag), land);
   }
   // Take in a card that no deck in the data runs, from Scryfall. It gets no fit, but it counts in the list and the curve.
   add(c) {
