@@ -128,9 +128,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=f13c3cdd88"></script>
+<script src="engine.js?v=111f24494f"></script>
 <script>{
-const VERSION = 'f13c3cdd88';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = '111f24494f';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const SERVER = 'https://commander-deck-tuner.phil-novv.workers.dev';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
@@ -200,20 +200,23 @@ const sum = t => Math.max(0, parseFloat(t.replace(',', '.').replace(/[^\d.]/g, '
 let cap = sum(read('cap') || ''), pricier = false, typing;   // pricier: show the cards over the limit anyway
 const cost = c => { const o = offer(c); return o && o.price || +(prices[c.name] || [])[0] || 0; };
 const over = c => cap > 0 && cost(c) > cap && !work[c.name];
+// The best SHOW cards that aren't over the limit, together with the pricier ones ranked between them.
+function best(rows) { let left = SHOW, i = 0; while (i < rows.length && left) if (!over(rows[i++])) left--; return rows.slice(0, i); }
 function capPrices() {
   if (!offered) return;
   for (const s of document.querySelectorAll('[data-cap]')) if (s !== document.activeElement) s.value = cap || '';
   const left = {};
   const lists = view();
   for (const k of ['adds', 'landAdds']) {
-    const n = lists[k].filter(over).length; left[k] = lists[k].length - (pricier ? 0 : n);
-    lists[k].forEach((c, i) => { $(k).children[i].hidden = over(c) && !pricier; });
+    const all = lists[k], rows = k === 'adds' ? best(all) : all, n = rows.filter(over).length, box = $(k); left[k] = rows.length - (pricier ? 0 : n);
+    if (box.children.length < rows.length) { box.insertAdjacentHTML('beforeend', rows.slice(box.children.length).map(c => item(c)).join('')); paint(); }
+    if (all.length) [...box.children].forEach((li, i) => { li.hidden = i >= rows.length || over(all[i]) && !pricier; });
     const text = n ? `${n} pricier card${n === 1 ? '' : 's'} ${pricier ? 'shown' : 'hidden'}<button data-pricier="">${pricier ? 'Hide' : 'Show'}</button>` : '';
     if ($(k + 'Over').innerHTML !== text) $(k + 'Over').innerHTML = text;
   }
   for (const [t, n] of [['adds', left.adds], ['cuts', lists.cuts.length], ['lands', left.landAdds + offered.landCuts.length]]) $('t-' + t).querySelector('span').textContent = n;
 }
-function setCap(t) { clearTimeout(typing); if (sum(t) !== cap) { cap = sum(t); pricier = false; save('cap', cap); } capPrices(); }
+function setCap(t) { clearTimeout(typing); if (sum(t) !== cap) { cap = sum(t); pricier = false; save('cap', cap); capPrices(); loadPrices(); } else capPrices(); }
 document.addEventListener('input', e => { if (e.target.matches('[data-cap]')) { const t = e.target.value; clearTimeout(typing); typing = setTimeout(() => setCap(t), 400); } });   // after a pause, so that 25 doesn't pass through 2
 document.addEventListener('focusout', e => { if (e.target.matches('[data-cap]')) { setCap(e.target.value); e.target.value = cap || ''; } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-cap]')) e.target.blur(); });
@@ -268,11 +271,21 @@ let offered, at;   // the suggestions on the page, and the deck they are for
 let type = '';   // one of TYPES, to see only that type among the adds and the cuts
 const view = () => type ? {...offered, ...offered.byType[type]} : offered;
 function drawLists() {
-  const v = view(); fill('adds', v.adds); fill('landAdds', v.landAdds); fillCuts('cuts', v.cuts); fillCuts('landCuts', v.landCuts);
-  $('addsNote').textContent = type ? `${LABELS[type]} that score 50 or more, or the best ${SHOW_TYPE}.` : 'Every card with a score of 50 or more, best first.';
+  const v = view(); fill('adds', best(v.adds)); fill('landAdds', v.landAdds); fillCuts('cuts', v.cuts); fillCuts('landCuts', v.landCuts);
+  $('addsNote').textContent = `The best ${type ? LABELS[type].toLowerCase() : 'cards'} for your deck, best first. A score of 50 is typical for real decks.`;
   for (const box of document.querySelectorAll('[data-types]')) box.innerHTML = ['', ...TYPES].map(t => `<button data-type="${t}" aria-pressed="${t === type}">${t ? LABELS[t] : 'All'}${t && usual(offered.stats, t)[1] ? `<small>${usual(offered.stats, t)[1]}</small>` : ''}</button>`).join('');
   drawLocks(); paint(); capPrices();
-  const listed = [offered, v].flatMap(l => [...l.adds, ...l.cuts, ...l.landAdds, ...l.landCuts]).map(c => c.name), names = [...new Set(listed)]; getPrices(names); getOffers(names);
+  loadPrices();
+}
+// Prices for what is listed. When some turn out to be over the limit, others take their place, so ask for those too.
+let loading = 0;
+async function loadPrices() {
+  const mine = ++loading, v = view(), asked = new Set(); let names = [...best(v.adds), ...v.cuts, ...v.landAdds, ...v.landCuts].map(c => c.name);
+  while (names.length) {
+    names.forEach(n => asked.add(n)); await Promise.all([getPrices(names), getOffers(names)]); if (mine !== loading) return;
+    const fresh = l => l.map(c => c.name).filter(n => !asked.has(n)); names = fresh(best(v.adds)).length ? fresh(v.adds.slice(0, best(v.adds).length + SHOW)) : [];
+    if (names.length) await new Promise(r => setTimeout(r, 600)); if (mine !== loading) return;   // Scryfall takes two requests a second
+  }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-type]'); if (!b) return; const box = b.parentNode, {scrollLeft} = box;
@@ -451,14 +464,14 @@ function markdown() {
   const {r, deck, size, notes, few} = last, d = model.d, name = d.commander.join(' and '), out = [];
   const list = rows => rows.length ? rows.map((c, i) => `${i + 1}. **${c.name}**: ${c.land ? '' : `score ${mark(c)}, `}fit ${pc(c.fit)}%, in ${pc(c.popularity)}% of decks${offer(c) ? offer(c).price ? `, ${cad(offer(c))} at Face to Face` : ', sold out at Face to Face' : ''}${price(c) ? `, ${price(c)} in the US` : ''}${tags(c) ? ` (${tags(c).replaceAll(' · ', ', ')})` : ''}`).join('\n') : 'None.';
   const part = (title, ...text) => out.push(`## ${title}`, ...text);
-  const capped = rows => { const n = pricier ? 0 : rows.filter(over).length; return [...(n ? [`${n} left out for costing more than $${cap}.`] : []), list(n ? rows.filter(c => !over(c)) : rows)]; };
+  const capped = all => { const rows = all === r.adds ? best(all) : all; const n = pricier ? 0 : rows.filter(over).length; return [...(n ? [`${n} left out for costing more than $${cap}.`] : []), list(n ? rows.filter(c => !over(c)) : rows)]; };
   const cuts = (title, rows) => { const weak = rows.filter(c => !c.room), room = rows.filter(c => c.room);
     part(title, `Lowest ${title === 'Cuts' ? 'score' : 'fit'} first.`, weak.length ? list(weak) : 'Nothing here is weak.'); if (room.length) out.push('### These fit your deck', 'Cut them only to make room for something better.', list(room)); };
   out.push(`# ${name}: deck tuning`, [`- ${size} cards`, `- ${r.lands} lands (most decks run ${d.landRange[0]} to ${d.landRange[1]})`, `- ${r.gameChangers.length} Game Changers${r.gameChangers.length ? ': ' + r.gameChangers.join(', ') : ''}`].join('\n'), ...notes,
     `Nonland cards are ranked by score, from 0 to 100: how high a card's fit ranks among the cards of its type that real decks run (50 is typical), moved up if the deck has fewer cards of that type than similar decks and down if it has more. Fit is roughly the share of similar decks that run the card. The last percentage is the share of all ${r.scoredOn.toLocaleString()} decks used here. Prices are for the cheapest copy: in stock at Face to Face Games in Canadian dollars, and in the US from Scryfall.`);
   const {plus, minus} = changes(), moved = l => l.map(([c, n]) => `- ${n} ${c}`).join('\n');
   if (plus.length) part('Added so far', moved(plus)); if (minus.length) part('Cut so far', moved(minus));
-  part('Adds', "Every card with a score of 50 or more that isn't in the deck, best first.", ...capped(r.adds)); cuts('Cuts', r.cuts);
+  part('Adds', "The best cards that aren't in the deck, best first.", ...capped(r.adds)); cuts('Cuts', r.cuts);
   part('Land adds', ...capped(r.landAdds)); cuts('Land cuts', r.landCuts);
   const grid = (head, rows) => [`| ${head} | Yours | Similar | Average |`, '|---|---|---|---|', ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n');
   part('Deck stats', statsNote(r.stats, d), '### What the cards do', kindNote, grid('Cards', kindRows(r.stats)), '### Card types', typeNote, grid('Type', typeRows(r.stats).map(([t, a, b, c, note]) => [`${t} (${note.filter(Boolean).join(', ')})`, a, b, c])), '### Mana curve', grid('Mana value', curveRows(r.stats)));
