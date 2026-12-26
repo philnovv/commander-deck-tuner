@@ -47,7 +47,7 @@ html:has(#panel:modal){overflow:hidden}
 #hits{position:absolute;z-index:4;inset:52px 0 auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 10px 30px #0003}
 #hits li{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;border-radius:9px;cursor:pointer;line-height:1.25}#hits li>span:first-child{flex:1;font-weight:500}#hits [aria-selected=true]{background:var(--fill)}#hits [aria-disabled]{color:var(--soft);cursor:default}#hits small{flex:none}
 #fresh{width:100%;margin-bottom:10px}#fresh,#fresh2{background:var(--fire);color:#171614}
-#tools{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:15px;color:var(--soft)}#sort,.cap select{font:700 15px "Schibsted Grotesk",system-ui,sans-serif;min-height:44px;border:0;background:none;color:var(--ink)}#sort option,.cap option{background:var(--bg)}
+#tools{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:15px;color:var(--soft)}#sort{font:700 15px "Schibsted Grotesk",system-ui,sans-serif;min-height:44px;border:0;background:none;color:var(--ink)}#sort option{background:var(--bg)}
 #copies{position:relative}#copies summary{display:flex;align-items:center;min-height:44px;font-weight:700;color:var(--ink);cursor:pointer;list-style:none}#copies summary::-webkit-details-marker{display:none}
 #copies div{position:absolute;z-index:3;right:0;width:max-content;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 10px 30px #0003}#copies div button{display:block;width:100%;background:none;text-align:start}#copies div button:hover{background:var(--fill)}
 #did{font-size:14px;color:var(--soft)}#did:empty{display:none}#md{height:140px;margin-top:8px}
@@ -75,7 +75,7 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 #tabs button{background:none;border-radius:0;padding:0;min-height:52px;font-size:clamp(15px,4.4vw,17px);white-space:nowrap;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px}#tabs button span{font-weight:500;font-size:14px;margin-left:3px}
 #tabs [aria-selected=true]{color:var(--ink);border-color:var(--fire)}
 [role=tabpanel]{outline-offset:6px}[role=tabpanel]>p{margin-top:14px;color:var(--soft);max-width:66ch}[role=tabpanel] h3{margin:26px 0 4px}
-.cap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;font-size:15px;color:var(--soft)}.cap button,.cap button:hover{background:none;padding:0 0 0 8px}
+.cap{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;font-size:15px;color:var(--soft)}.cap label{display:flex;align-items:center;gap:10px;min-height:44px}.sum{display:flex;align-items:center;gap:4px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);font-weight:700}.sum:focus-within{outline:2px solid var(--fire);outline-offset:2px}.sum input{width:64px;padding:0;border:0;outline:0;background:none;color:inherit;font:700 16px "Schibsted Grotesk",system-ui,sans-serif}.sum input::placeholder{color:var(--soft);opacity:1;font-weight:500}.cap button,.cap button:hover{background:none;padding:0 0 0 8px}
 .list{display:grid;gap:0 48px;margin-top:6px}@container(min-width:700px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .list li{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
 .list li.split,.list li.none{display:block;grid-column:1/-1}.split{padding-top:26px!important;font-weight:800;font-size:18px;line-height:1.3}.split small{display:block;font-weight:400}
@@ -109,13 +109,13 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="banner"><div id="art"></div><div id="who-is"><div id="colors"></div><h2 id="lead"></h2><div id="facts"></div><p id="credit"></p></div></div>
 <div id="notes"></div>
 <div id="tabs" role="tablist"><button role="tab" id="t-adds" aria-controls="p-adds">Adds <span></span></button><button role="tab" id="t-cuts" aria-controls="p-cuts">Cuts <span></span></button><button role="tab" id="t-lands" aria-controls="p-lands">Lands <span></span></button><button role="tab" id="t-stats" aria-controls="p-stats">Deck stats</button></div>
-<div role="tabpanel" id="p-adds" aria-labelledby="t-adds"><p>Every card with a fit of 25% or more, best first.</p><div class="cap"><label>Max price per card <select data-cap><option value="0">Any</option><option value="20">$20</option><option value="10">$10</option><option value="5">$5</option><option value="2">$2</option></select></label><span id="addsOver" role="status"></span></div><ul class="list" id="adds"></ul></div>
+<div role="tabpanel" id="p-adds" aria-labelledby="t-adds"><p>Every card with a fit of 25% or more, best first.</p><div class="cap"><label>Max price per card <span class="sum">$<input data-cap inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="Any"></span></label><span id="addsOver" role="status"></span></div><ul class="list" id="adds"></ul></div>
 <div role="tabpanel" id="p-cuts" aria-labelledby="t-cuts"><p>Lowest fit first. Tap Keep on a card you'll never cut.</p><ul class="list" id="cuts"></ul></div>
-<div role="tabpanel" id="p-lands" aria-labelledby="t-lands"><h3>Lands to add</h3><div class="cap"><label>Max price per card <select data-cap><option value="0">Any</option><option value="20">$20</option><option value="10">$10</option><option value="5">$5</option><option value="2">$2</option></select></label><span id="landAddsOver" role="status"></span></div><ul class="list" id="landAdds"></ul><h3>Lands to cut</h3><ul class="list" id="landCuts"></ul></div>
+<div role="tabpanel" id="p-lands" aria-labelledby="t-lands"><h3>Lands to add</h3><div class="cap"><label>Max price per card <span class="sum">$<input data-cap inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="Any"></span></label><span id="landAddsOver" role="status"></span></div><ul class="list" id="landAdds"></ul><h3>Lands to cut</h3><ul class="list" id="landCuts"></ul></div>
 <div role="tabpanel" id="p-stats" aria-labelledby="t-stats"><p>Your deck next to the 100 decks most like it and the average deck.</p><h3>What your cards do</h3><p class="about" id="kindNote"></p><div class="chart" id="kinds"></div><h3>Card types</h3><p class="about" id="typeNote"></p><div class="chart" id="types"></div><h3>Mana curve</h3><div class="chart" id="curve"></div><p id="statsNote"></p></div>
 <section id="lockbox"><h3>Kept cards</h3><p>Never suggested as cuts. Tap one to undo.</p><div id="locks"></div></section>
 <section id="fewbox"><h3>Not judged</h3><p id="few"></p></section>
-<details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. For nonland cards, your lands aren't looked at, because they partly reflect budget. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits. Cuts are picked by fit, with popular cards that decks like yours skip counted lower, and then shown from the lowest fit.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>The max price goes by the price shown on the card: Canadian when Face to Face has it in stock, otherwise US. It only hides adds and never changes a fit. Cards without a price stay in the list.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
+<details id="about"><summary>About the numbers</summary><p>Fit is roughly the share of similar decks that run the card. For nonland cards, your lands aren't looked at, because they partly reflect budget. Tap a card to see the share of all decks that run it. Every deck has a weakest card, so check whether a cut is listed as one that fits. Cuts are picked by fit, with popular cards that decks like yours skip counted lower, and then shown from the lowest fit.</p><p id="limits"></p><p>Canadian prices are Face to Face Games' cheapest copy in stock, in any printing or condition, checked within the last hour. This page isn't affiliated with the store. US prices are for the cheapest paper printing, from Scryfall, and are updated daily.</p><p>Leave the max price empty to see every card. It goes by the price shown on the card: Canadian when Face to Face has it in stock, otherwise US. It only hides adds and never changes a fit. Cards without a price stay in the list.</p><p>Card pictures and art come from Scryfall. Cards, art and mana symbols are © Wizards of the Coast. This is unofficial Fan Content permitted under the Fan Content Policy. Not approved or endorsed by Wizards.</p></details>
 </div>
 <dialog id="panel" aria-label="Your deck"><div id="top"><h2><span id="size"></span> <small id="diff"></small></h2><button id="undo">Undo</button><button id="close" aria-label="Close">Done</button></div>
 <button id="fresh" hidden>Refresh suggestions</button>
@@ -127,9 +127,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=d6acc3d8f9"></script>
+<script src="engine.js?v=689fced79a"></script>
 <script>{
-const VERSION = 'd6acc3d8f9';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = '689fced79a';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const SERVER = 'https://commander-deck-tuner.phil-novv.workers.dev';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
@@ -193,14 +193,15 @@ const tag = c => { const o = offer(c); return o && o.price ? `<b>${cad(o)}</b><s
 const both = c => { const o = offer(c); return (o && o.price ? `<a href="${SHOP}/products/${encodeURIComponent(o.handle)}" target="_blank" rel="noopener">${cad(o)} at Face to Face${CONDITION[o.condition] ? ', ' + CONDITION[o.condition] : ''}</a>` : o ? '<span>Sold out at Face to Face</span>' : '') + (price(c) ? `<span><b>${price(c)}</b> in the US</span>` : ''); };
 const paintPrices = () => { capPrices(); for (const e of document.querySelectorAll('[data-price]')) e.innerHTML = tag({name: e.dataset.price}); for (const e of document.querySelectorAll('[data-both]')) e.innerHTML = both({name: e.dataset.both}); };
 let asking = 0;
-// The highest price to show among the adds; 0 is any. It goes by the price on the card, and never changes a fit.
+// The highest price to show among the adds, as typed; 0 is any. It goes by the price on the card, and never changes a fit.
 // A card without a price stays, and so does one that was just added, so that it can be undone.
-let cap = +read('cap') || 0, pricier = false;   // pricier: show the cards over the limit anyway
+const sum = t => Math.max(0, parseFloat(t.replace(',', '.').replace(/[^\d.]/g, '')) || 0);
+let cap = sum(read('cap') || ''), pricier = false, typing;   // pricier: show the cards over the limit anyway
 const cost = c => { const o = offer(c); return o && o.price || +(prices[c.name] || [])[0] || 0; };
 const over = c => cap > 0 && cost(c) > cap && !work[c.name];
 function capPrices() {
   if (!offered) return;
-  for (const s of document.querySelectorAll('[data-cap]')) s.value = cap;
+  for (const s of document.querySelectorAll('[data-cap]')) if (s !== document.activeElement) s.value = cap || '';
   const left = {};
   for (const k of ['adds', 'landAdds']) {
     const n = offered[k].filter(over).length; left[k] = offered[k].length - (pricier ? 0 : n);
@@ -210,7 +211,10 @@ function capPrices() {
   }
   for (const [t, n] of [['adds', left.adds], ['cuts', offered.cuts.length], ['lands', left.landAdds + offered.landCuts.length]]) $('t-' + t).querySelector('span').textContent = n;
 }
-document.addEventListener('change', e => { if (e.target.matches('[data-cap]')) { cap = +e.target.value; pricier = false; save('cap', cap); capPrices(); } });
+function setCap(t) { clearTimeout(typing); if (sum(t) !== cap) { cap = sum(t); pricier = false; save('cap', cap); } capPrices(); }
+document.addEventListener('input', e => { if (e.target.matches('[data-cap]')) { const t = e.target.value; clearTimeout(typing); typing = setTimeout(() => setCap(t), 400); } });   // after a pause, so that 25 doesn't pass through 2
+document.addEventListener('focusout', e => { if (e.target.matches('[data-cap]')) { setCap(e.target.value); e.target.value = cap || ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-cap]')) e.target.blur(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pricier]'); if (b) { const box = b.parentNode; pricier = !pricier; capPrices(); box.querySelector('button')?.focus(); } });
 
 async function getPrices(names, extra) {   // extra: one more card, which doesn't replace the list being asked about
@@ -404,7 +408,7 @@ function drawStats(s, d) {
 }
 const kindNote = 'Interaction stops one opposing card: removal and counterspells. Instant speed is the part you can use on someone else\'s turn. Protection keeps your own cards safe.';
 const typeNote = 'Usual is what the middle half of similar decks run, so low or high is worth a look, not a mistake.';
-const statsNote = (s, d) => `Similar is the average of the ${s.closest} decks that share the most cards with yours. Average is all ${last.r.scoredOn.toLocaleString()} ${nameOf(d)} decks used for scoring. Lands and the commander aren't counted. In the first chart, a card counts under everything it does. In the second, it counts once, and an artifact or enchantment creature is a creature.`;
+const statsNote = (s, d) => `Similar is the average of the ${s.closest} decks that share the most nonland cards with yours. Average is all ${last.r.scoredOn.toLocaleString()} ${nameOf(d)} decks used for scoring. Lands and the commander aren't counted. In the first chart, a card counts under everything it does. In the second, it counts once, and an artifact or enchantment creature is a creature.`;
 
 // Tabs. The kept cards belong to the cuts, so they show only there.
 let shown = 'adds';
