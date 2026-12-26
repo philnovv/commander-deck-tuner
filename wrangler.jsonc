@@ -1,9 +1,12 @@
 {
-  // The small server behind deck links. Cloudflare builds it from this repository; see server/worker.js.
+  // The page and the small server behind its deck links. Cloudflare builds both from this repository.
   "name": "commander-deck-tuner",
   "main": "server/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // The page's own files, collected in site/. Requests that match none of them go to the server.
+  "build": {"command": "sh server/site.sh"},
+  "assets": {"directory": "site"},
   "vars": {"PAGE": "https://philnovv.github.io"},
   // At most 10 decks a minute for each visitor.
   "ratelimits": [{"name": "LIMIT", "namespace_id": "1099", "simple": {"limit": 10, "period": 60}}]
