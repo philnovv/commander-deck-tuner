@@ -1,6 +1,6 @@
 // The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
 const LIFT_WEIGHT = 0.5, ADD_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
-const KINDS = ['ramp', 'draw', 'interaction', 'instant', 'wipe', 'protection'], TYPES = ['Instant', 'Sorcery', 'Enchantment', 'Artifact'], COUNTS = [...KINDS, 'counterspell', ...TYPES, 'Creature'], CURVE = 8;
+const KINDS = ['ramp', 'draw', 'interaction', 'instant', 'wipe', 'protection'], TYPES = ['Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'], COUNTS = [...KINDS, 'counterspell', ...TYPES], CURVE = 8;
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
 
 const key = n => n.split(/ \/{1,2} /)[0].trim();

@@ -126,9 +126,9 @@ main{padding-block:14px 8px}footer{padding-block:20px 40px;color:var(--soft)}foo
 <div id="bar" hidden><button id="open"><b>Deck</b> <span id="barsize"></span></button><button id="fresh2" hidden>Refresh</button></div>
 <footer class="in">A state-of-the-art recommendation model, built from <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a> data.</footer>
 <dialog id="view" aria-label="Card"><div id="sides"></div><p id="stats"></p><p id="buy"></p><p id="do"></p></dialog>
-<script src="engine.js?v=57ae0efb4e"></script>
+<script src="engine.js?v=b3f92c15b1"></script>
 <script>{
-const VERSION = '57ae0efb4e';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
+const VERSION = 'b3f92c15b1';   // set by export_web.py: new files get new addresses, so browsers can't mix old and new ones
 const SERVER = 'https://commander-deck-tuner.phil-novv.workers.dev';   // the address of server/worker.js on Cloudflare, which loads Archidekt decks; empty: links get export steps
 const BRACKET = 3;   // the decks in the data are all Bracket 3
 const $ = i => document.getElementById(i), models = {}; let index, cur, model, last, locked = new Set(), busy = false, again = false, timer;
@@ -351,7 +351,7 @@ $('copies').addEventListener('click', async e => {
 });
 
 // Deck stats: the kinds of card as a hexagon and the mana curve as lines, each with its numbers in a table.
-const LABELS = {ramp: 'Ramp', draw: 'Card draw', interaction: 'Interaction', instant: 'Instant speed', wipe: 'Board wipes', protection: 'Protection', Instant: 'Instants', Sorcery: 'Sorceries', Enchantment: 'Enchantments', Artifact: 'Artifacts'};
+const LABELS = {ramp: 'Ramp', draw: 'Card draw', interaction: 'Interaction', instant: 'Instant speed', wipe: 'Board wipes', protection: 'Protection', Creature: 'Creatures', Instant: 'Instants', Sorcery: 'Sorceries', Enchantment: 'Enchantments', Artifact: 'Artifacts'};
 const STEPS = Array.from({length: CURVE}, (_, i) => i < CURVE - 1 ? `${i}` : `${i}+`);
 const LINES = [['average', 'avg', 'Average'], ['similar', 'near', 'Similar'], ['yours', 'you', 'Yours']];   // drawn in this order, yours on top
 // Table rows: a label, then yours, similar and average, and maybe a note.
@@ -360,7 +360,7 @@ const rowOf = (s, k, label) => [label || LABELS[k], ...cells(s, COUNTS.indexOf(k
 const kindRows = s => [rowOf(s, 'ramp'), rowOf(s, 'draw'), rowOf(s, 'interaction'), rowOf(s, 'instant', 'At instant speed'), rowOf(s, 'counterspell', 'Counterspells'), rowOf(s, 'wipe'), rowOf(s, 'protection')];
 // What most similar decks run, and whether this deck is outside it.
 function usual(s, k) { const i = COUNTS.indexOf(k), [n, a, b] = [s.yours[i], s.low[i], s.high[i]]; return [`usually ${a === b ? a : `${a} to ${b}`}`, n < a ? 'low' : n > b ? 'high' : '']; }
-const typeRows = s => [...TYPES, 'Creature'].map(k => [...rowOf(s, k, k === 'Creature' ? 'Creatures' : ''), usual(s, k)]);
+const typeRows = s => TYPES.map(k => [...rowOf(s, k), usual(s, k)]);
 const curveRows = s => [...STEPS.map((t, i) => [t, ...cells(s, i + COUNTS.length)]), ['Average mana value', ...['yours', 'similar', 'average'].map(k => s[k].at(-1).toFixed(2))]];
 const table = (head, rows) => `<table><thead><tr><th scope="col">${head}</th>${[...LINES].reverse().map(([, c, name]) => `<th scope="col"><svg viewBox="0 0 24 10" aria-hidden="true"><path class="${c}" d="M0 5H24"/></svg>${name}</th>`).join('')}</tr></thead><tbody>${rows.map(([t, a, b, c, note]) => `<tr><th scope="row">${t}${note ? `<small>${note[0]}${note[1] ? ` · <b>${note[1]}</b>` : ''}</small>` : ''}</th><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table>`;
 const dots = at => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5"/>`).join('');
