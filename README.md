@@ -4,8 +4,8 @@ A Commander deck tuner. Paste a Commander decklist exported as plain text and ge
 
 Page: https://philnovv.github.io/commander-deck-tuner/
 
-- `index.html` is the page and `engine.js` is the model (EASE, a linear item-to-item recommender).
-- `data/` has one file per commander, built from public decklists. These files are generated, so don't edit them by hand.
+- `index.html` is the page and `engine.js` scores the list.
+- `data/` has one file per commander. These files are generated, so don't edit them by hand.
 - `brand/` has the logo, icons, link preview and mana symbols (a subset of the [Mana font](https://github.com/andrewgioia/mana), SIL OFL 1.1).
 - Card pictures and US prices load on demand from Scryfall. Canadian prices and stock load from Face to Face Games through Shopify's public Storefront API. This page is not affiliated with the store.
 
