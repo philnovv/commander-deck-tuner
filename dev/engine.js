@@ -1,5 +1,5 @@
 // The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
-const LIFT_WEIGHT = 0.5, NEED_WEIGHT = 0.5, STEPS = 400, ADD_LINE = 0.5, ROOM_LINE = 0.25, LAND_LINE = 0.25, SHOW = 20, SHOW_LANDS = 5, SHOW_TYPE = 10, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
+const LIFT_WEIGHT = 0.5, NEED_WEIGHT = 0.5, STEPS = 400, ROOM_LINE = 0.25, LAND_LINE = 0.25, SHOW = 25, SHOW_LANDS = 5, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
 const KINDS = ['ramp', 'draw', 'interaction', 'instant', 'wipe', 'protection'], TYPES = ['Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'], COUNTS = [...KINDS, 'counterspell', ...TYPES], CURVE = 8;
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
 
@@ -144,10 +144,11 @@ class Deck {
   }
   row(i) { const k = this.m.cards[this.names[i]]; return {...k, score: this.score[i], fit: this.fit[i], popularity: this.p[i], keep: this.keep[i], precon: this.m.d.precon.includes(k.name), unusual: this.p[i] < UNUSUAL && !k.land}; }
   // See lists() in recommend.py: the keep score picks the cuts, and both lists are shown by score. type is one of TYPES, or left out.
+  // Nonland adds are all of them, in order: the page shows the first SHOW that are within the price limit.
   lists(land, type) {
     const all = this.names.map((_, i) => i).filter(i => { const c = this.m.cards[this.names[i]]; return c.land === land && (!type || c.group === type); });
-    const line = land ? LAND_LINE : ADD_LINE, room = land ? LAND_LINE : ROOM_LINE, n = land ? SHOW_LANDS : type ? SHOW_TYPE : SHOW, {score, fit} = this;
-    return {adds: all.filter(i => !this.x[i] && this.allowed(this.names[i])).sort((a, b) => score[b] - score[a] || fit[b] - fit[a]).filter((i, k) => score[i] >= line || type && k < SHOW_TYPE).map(i => this.row(i)),
+    const room = land ? LAND_LINE : ROOM_LINE, n = land ? SHOW_LANDS : SHOW, {score, fit} = this;
+    return {adds: all.filter(i => !this.x[i] && this.allowed(this.names[i])).sort((a, b) => score[b] - score[a] || fit[b] - fit[a]).filter(i => !land || score[i] >= LAND_LINE).map(i => this.row(i)),
       cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort((a, b) => this.keep[a] - this.keep[b]).slice(0, n).sort((a, b) => score[a] - score[b] || fit[a] - fit[b]).map(i => ({...this.row(i), room: score[i] >= room}))};
   }
   // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks by nonland cards, and the average of all decks in on.
