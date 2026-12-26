@@ -1,5 +1,5 @@
 // The recommender, in the browser. Mirrors model.py and recommend.py; keep the constants in step.
-const STEPS = 400, ROOM_LINE = 0.25, LAND_LINE = 0.25, SHOW = 25, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
+const STEPS = 400, SHOW = 25, UNUSUAL = 0.15, TWIN = 0.8, CLOSEST = 100;
 const KINDS = ['ramp', 'draw', 'interaction', 'instant', 'wipe', 'protection'], TYPES = ['Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'], COUNTS = [...KINDS, 'counterspell', ...TYPES], CURVE = 8;
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Wastes'];
 
@@ -152,9 +152,9 @@ class Deck {
   // first SHOW, leaving out adds over the price limit and cards that are kept.
   lists(land, type) {
     const all = this.names.map((_, i) => i).filter(i => { const c = this.m.cards[this.names[i]]; return c.land === land && (!type || c.group === type); });
-    const room = land ? LAND_LINE : ROOM_LINE, {score, fit} = this, up = (a, b) => score[a] - score[b] || fit[a] - fit[b];
+    const {score, fit} = this, up = (a, b) => score[a] - score[b] || fit[a] - fit[b];
     return {adds: all.filter(i => !this.x[i] && this.allowed(this.names[i])).sort((a, b) => up(b, a)).map(i => this.row(i)),
-      cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort(up).map(i => ({...this.row(i), room: score[i] >= room}))};
+      cuts: all.filter(i => this.x[i] && !this.locked.has(this.names[i])).sort(up).map(i => this.row(i))};
   }
   // Like stats() in cards.py, for this deck, the average of the CLOSEST most similar decks by nonland cards, and the average of all decks in on.
   stats(on) {
